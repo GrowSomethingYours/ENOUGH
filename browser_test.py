@@ -140,85 +140,111 @@ with sync_playwright() as pw:
         assert '£0' not in page.locator('.readout h3').first.inner_text()
         valid_ui()
         click('next')
+        def src(name):
+            page.locator(f'[data-go="src-{name}"]').first.click()
+            valid_ui()
         def unspoiled():
-            assert page.locator('#terms,#save,#answer,.recap').count()==0
+            assert page.locator('#terms,#save,#answer,.lenses').count()==0
             text=page.locator('#app').inner_text()
-            assert not any(s in text for s in ['£190','Best first move','最优第一步','82.05%'])
-            assert page.locator('.choice').count()==4
+            assert not any(s in text for s in ['119.05','59.52%','85.71%','211.9'])
+            assert page.locator('.choice').count()==3
             valid_ui()
         def choose(key):
-            page.locator(f'[data-go="pick-{key}"]').focus()
+            page.locator(f'[data-go="src-{key}"]').focus()
             page.keyboard.press('Enter')
         unspoiled()
         click('lang')
         unspoiled()
         click('lang')
-        choose('0')
-        assert '£2' in page.locator('.recap h2').inner_text()
-        assert '82.05%' in page.locator('.recap').inner_text()
-        assert '−£2' in page.locator('.comparison').inner_text()
-        page.locator('[name=a]').fill('21')
-        assert not page.locator('#compare').is_visible()
-        page.locator('[name=a]').fill('20')
-        page.locator('#compare').click()
-        assert '£0.40' in page.locator('.answerHead').inner_text()
-        assert '£2' in page.locator('.recap h2').inner_text()
-        assert page.locator('#copy').input_value()=='79'
+        for key,amount in [('hold','211.9'),('send','69.05'),('audit','119.05')]:
+            choose(key)
+            assert amount in page.locator('.box').inner_text()
+            assert '59.52%' in page.locator('.box').inner_text()
+            assert '85.71%' in page.locator('.answerHead').inner_text()
+            if key!='audit':src('reset')
+        src('see0')
+        assert '94.12%' in page.locator('.answerHead').inner_text()
+        assert '647.06' in page.locator('.answerHead').inner_text()
+        src('see1')
+        assert '−£200' in page.locator('.answerHead').inner_text()
         click('m0')
         click('m2')
-        assert '£0.40' in page.locator('.answerHead').inner_text()
+        assert '−£200' in page.locator('.answerHead').inner_text()
         click('lang')
         click('lang')
-        assert '£2' in page.locator('.recap h2').inner_text()
-        page.locator('#example').click()
+        # The first two world rows are independent ++ and copied ++.
+        for draw,origin in [(0.05,'0'),(0.25,'1')]:
+            page.evaluate('(u)=>{Math.random=()=>u}',draw)
+            src('play' if origin=='0' else 'again')
+            src('0')
+            assert page.locator('[data-go="src-0"]').is_disabled()
+            src('2')
+            assert page.evaluate('expedition.seen[2]')==origin
+            if origin=='0':
+                src('1')
+                src('act')
+            else:src('stop')
+            assert ('全程最优' if lang=='zh' else 'Optimal throughout') in page.locator('.box').inner_text()
+            assert '£10' in page.locator('.box').inner_text()
+        src('lab')
+        with page.expect_download() as event:
+            page.locator('#save').click()
+        record=event.value.path().read_text()
+        assert '119.05' in record and '59.52%' in record and 'audit = 50' in record
+        src('reset')
         unspoiled()
-        choose('hold')
-        assert ('最优' if lang=='zh' else 'Optimal') in page.locator('.recap h2').inner_text()
-        page.locator('#example').click()
-        choose('skip')
-        assert not page.locator('.recap').count()
-        assert page.locator('#terms').count()==1
-        assert '0–79%' in page.locator('#answer').inner_text()
-        assert page.locator('#copy').input_value()=='80'
-        page.locator('#copy').fill('0')
+        choose('lab')
+        assert '0–76%' in page.locator('#answer').inner_text()
+        assert page.locator('#copy').input_value()=='50'
+        def fields(**data):
+            for key,val in data.items():
+                page.locator(f'[name={key}]').fill(str(val))
+        page.locator('#cap').click()
+        assert '£10' in page.locator('.answerHead').inner_text()
+        page.locator('#cap').click()
+        assert '£50' in page.locator('.answerHead').inner_text()
+        fields(copy=0,loss=4000,budget=80,audit=100)
         assert '£190' in page.locator('.answerHead').inner_text()
         for acc,amount in [('20','£190'),('0','£480'),('50','£0')]:
-            page.locator('[name=accuracy]').fill(acc)
+            fields(accuracy=acc)
             assert page.locator('.warning').is_visible()
             assert amount in page.locator('.answerHead').inner_text()
-        page.locator('[name=accuracy]').fill('80')
+        fields(accuracy=80)
         assert not page.locator('.warning').count()
-        valid_ui()
         page.locator('#title').fill('试验 <pilot> & check')
-        assert '94.12%' in page.locator('.answerHead').inner_text()
-        page.locator('#copy').fill('100')
+        assert '94.12%' in page.locator('.answerHead').inner_text(),page.locator('.answerHead').inner_text()
+        fields(copy=100)
         assert '80%' in page.locator('.answerHead').inner_text()
-        page.locator('#copy').fill('79')
-        assert '£0.4' in page.locator('.answerHead').inner_text()
-        page.locator('#copy').fill('80')
+        fields(copy=79)
+        assert '£0.40' in page.locator('.answerHead').inner_text()
+        fields(copy=80)
         assert page.locator('.answerHead h2').inner_text()==('放弃' if lang=='zh' else 'Walk away')
         click('lang')
         click('lang')
-        assert page.locator('#copy').input_value()=='80'
         with page.expect_download() as event:
             page.locator('#save').click()
         record=event.value.path().read_text()
         assert '试验 <pilot> & check' in record and 'copy = 80' in record and '0–79%' in record
-        page.locator('[name=prior]').fill('101')
+        fields(prior=101)
         assert page.locator('#save').is_disabled()
-        for key,val in [('prior',100),('accuracy',0),('win',10000000),('loss',10000000),('budget',0)]:
-            page.locator(f'[name={key}]').fill(str(val))
+        assert page.locator('[data-go="src-custom"]').is_disabled()
+        fields(prior=100,accuracy=0,win=10000000,loss=10000000,budget=0)
         assert '10,000,000' in page.locator('#answer').inner_text()
         valid_ui()
-        for key,val in [('prior',13),('accuracy',90),('win',333),('loss',777),('budget',40),('a',11),('b',29),('copy',20)]:
-            page.locator(f'[name={key}]').fill(str(val))
+        src('custom')
+        assert page.locator('[data-go="src-2"]').is_disabled()
+        src('stop')
+        src('lab')
+        fields(prior=13,accuracy=90,win=333,loss=777,budget=40,a=11,b=29,copy=20)
         assert page.locator('#answer').inner_text().count('£0.0004')==3
         valid_ui()
         page.locator('#example').click()
+        assert page.locator('[name=budget]').input_value()=='130'
+        src('reset')
         unspoiled()
         click('m0')
         check('?')
-        print(lang,width,count,'survey paths + custom rounds, lab and download passed')
+        print(lang,width,count,'survey paths + custom rounds, source comparison, replay, lab and download passed')
         assert not errors,errors
         page.close()
     browser.close()

@@ -299,15 +299,11 @@ function bindSettings(){
 function drawUI(){
   document.documentElement.lang=zh?'zh':'en';
   const header=`<header><span class="logo">ENOUGH<i>.</i></span>
-  <nav>${[t('01 / Ice','01 冰下'),t('02 / Rift','02 裂谷'),t('03 / Your call','03 自定义')].map((x,i)=>`<button data-go="m${i}" class="${stage===i?'active':''}" aria-pressed="${i===stage}">${x}</button>`).join('')}</nav>
+  <nav>${[t('01 / Ice','01 冰下'),t('02 / Rift','02 裂谷'),t('03 / Source','03 来源')].map((x,i)=>`<button data-go="m${i}" class="${stage===i?'active':''}" aria-pressed="${i===stage}">${x}</button>`).join('')}</nav>
   <button class="lang" data-go="lang">${zh?'EN':'中文'}</button></header>`;
   if(stage===2){
-    if(prediction===null){
-      $('#app').innerHTML=header+question();
-      return;
-    }
-    $('#app').innerHTML=header+labView();
-    bindLab();
+    $('#app').innerHTML=header+sourceScreen();
+    if(sourcePage==='lab')bindLab();
     return;
   }
   const {n,done,m}=game;
@@ -339,12 +335,10 @@ function drawUI(){
 $('#app').addEventListener('click',e=>{
   const cmd=e.target.closest('[data-go]')?.dataset.go;
   if(!cmd||cmd==='inspect'||cmd==='defaults')return;
-  if(cmd.startsWith('pick-')&&stage===2&&prediction===null){
-    const key=cmd.slice(5);
-    if(!['send','hold','0','1','skip'].includes(key))return;
-    prediction=key==='0'||key==='1'?Number(key):key;
+  if(stage===2&&cmd.startsWith('src-')){
+    sourceCommand(cmd.slice(4));
     drawUI();
-    $(key==='skip'?'#title':'.recap').focus({preventScroll:true});
+    $('h1').focus({preventScroll:true});
     window.scrollTo(0,0);
     return;
   }

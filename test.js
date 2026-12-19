@@ -114,6 +114,7 @@ const context=vm.createContext({
 const run=code=>vm.runInContext(code,context);
 run(fs.readFileSync(require.resolve('./engine'),'utf8'));
 run(fs.readFileSync(require.resolve('./lab'),'utf8'));
+run(fs.readFileSync(require.resolve('./source-ui'),'utf8'));
 run(fs.readFileSync(require.resolve('./report-ui'),'utf8'));
 run(fs.readFileSync(require.resolve('./interface'),'utf8'));
 let reveals=0;
@@ -218,21 +219,61 @@ for(const prior of [0,100])for(const accuracy of [0,100])for(const copy of [0,10
 for(const prior of [-1,0.1,101,NaN])assert.throws(()=>reportModel({...example,prior}),/percentage/);
 assert.throws(()=>solve({...ice,worlds:[{...ice.worlds[0],weight:100000000},ice.worlds[1]]}),/Invalid/);
 
-// Prediction and calculator remain separate, even when the user edits inputs.
+// A known origin needs no audit. Conditioning on ++ changes the mix of sources.
+const {afterAgreement}=require('./lab');
+const pilot=JSON.parse(run('JSON.stringify(pilot)'));
+const z=afterAgreement(pilot,solve);
+assert.match(run('labResult(pilot)'),/85.71%/);
+assert.deepEqual([z.n.mass,z.shared,z.n.good,z.value,z.auditNet,z.left],
+  [42000000,25000000,36000000,5000000000,8900000000,50]);
+assert.equal(z.branches.get('0').pick,'send');
+assert.equal(z.branches.get('1').pick,'hold');
+assert.equal(afterAgreement({...pilot,accuracy:100,prior:0},solve),null);
+const origin=solve(reportModel(pilot)), positive=origin.choices[0].children.get('1');
+assert.equal(origin.best/origin.mass,50);
+assert.equal(origin.pick,0);
+assert.equal(positive.pick,2);
+assert.equal(positive.choices[2].children.get('1').pick,'hold');
+assert.equal(positive.choices[2].children.get('0').pick,1);
+assert.equal(origin.choices[0].children.get('0').pick,'hold');
+assert.equal(origin.choices[2].score/origin.mass,35);
+assert.equal(positive.choices[1].score/origin.mass-20,39);
+assert.equal(solve(reportModel({...pilot,audit:undefined})).best/origin.mass,10);
+assert.equal(solve(reportModel({...pilot,budget:129})).best/origin.mass,10);
+for(const copy of [0,100]){
+  const p={...pilot,copy};
+  assert.equal(afterAgreement(p,solve).value,0);
+  assert.equal(solve(reportModel({...p,audit:0})).best,solve(reportModel({...p,audit:undefined})).best);
+}
+for(let j=0;j<101;j++){
+  const p={...pilot,copy:j,prior:rnd(101),accuracy:rnd(101),win:rnd(8000),loss:rnd(9000),
+    budget:j%2?130:rnd(131),audit:rnd(55)};
+  const m=reportModel(p),r=solve(m);
+  assert.equal(r.mass,100000000);
+  const values=policies([0,1,2],p.budget,m).map(f=>m.worlds.reduce((v,w)=>v+w.weight*f(w),0));
+  assert.equal(r.best,Math.max(...values));
+  const plain=solve(reportModel({...p,audit:undefined}));
+  assert.equal(plain.best,solve(reportModel({...p,audit:p.budget+1})).best);
+  // Independent joint table for ++ per true state, before normalising.
+  const joint=(base,k)=>base*(j*100*k+(100-j)*k*k);
+  const a=joint(p.prior,p.accuracy),b=joint(100-p.prior,100-p.accuracy);
+  const both=afterAgreement(p,solve);
+  assert.equal(both?.n.mass??0,a+b);
+  assert.equal(both?.n.good??0,a);
+}
 run("stage=2;drawUI()");
-assert.doesNotMatch(select('#app').innerHTML,/Best first move|£190|id="save"|id="terms"/);
-assert.match(select('#app').innerHTML,/pick-skip/);
-assert.match(run('predictionResult(0)'),/shortfall £2</);
-assert.match(run('predictionResult(1)'),/shortfall £22</);
-assert.match(run("predictionResult('hold')"),/Optimal first move/);
-assert.match(run("predictionResult('send')"),/shortfall £1,500/);
-assert.match(run('predictionResult(0)'),/82.05%/);
-assert.match(run('labResult({...demoTerms,copy:79})'),/£0\.40/);
+assert.doesNotMatch(select('#app').innerHTML,/Best first move|59.52|119.05|id="terms"/);
+run("sourceCommand('audit');drawUI()");
+assert.match(select('#app').innerHTML,/59.52%/);
+assert.match(select('#app').innerHTML,/119.05/);
+run("sourceCommand('play');drawUI()");
+assert.match(select('#app').innerHTML,/£130/);
+assert.match(run('labResult(pilot)'),/£50/);
 assert.equal(run('labMoney(-0.0004)'),'−£0.0004');
 assert.equal(run('labMoney(0.00000001)'),'£0.00000001');
 const tiny={prior:13,accuracy:90,copy:20,win:333,loss:777,budget:40,a:11,b:29};
 assert.equal(solve(reportModel(tiny)).best,40000);
-assert.equal(run('labResult('+JSON.stringify(tiny)+')').split('£0.0004').length-1,3);
+assert.equal(run('labResult('+JSON.stringify({...tiny,audit:50})+')').split('£0.0004').length-1,3);
 for(const [accuracy,net] of [[20,190],[0,480],[50,0]]){
   const r=solve(reportModel({...example,accuracy}));
   assert.equal(r.best/r.mass,net);
@@ -251,11 +292,11 @@ assert.equal(solve(reportModel(transfer)).best,6880000000);
 assert.match(run('accuracyNote(20)'),/80%/);
 assert.match(run('accuracyNote(50)'),/no information/);
 assert.equal(run('accuracyNote(80)'),'');
-assert.equal(run("agreementStats(reportModel({...demoTerms,prior:0,accuracy:100})).display"),'Impossible');
+assert.match(run('labResult({...pilot,prior:0,accuracy:100})'),/Impossible/);
 
 console.log('PASS · two missions, limits, invalid inputs, 1,600 policy comparisons, build parity');
 console.log('PASS · 362 price points across both slider ranges');
 console.log('PASS · '+reveals+' rendered survey paths, repriced strategy and fee breakdown');
 console.log('PASS · dense choices and custom payoffs, budgets, zero fees and ties');
 console.log('PASS · 101 source settings, 250 report policy comparisons, extremes and invalid models');
-console.log('PASS · hidden prediction, reverse readings, sub-penny scores and transfer case');
+console.log('PASS · audit prices, 101 three-signal policy comparisons, hidden prediction, reverse readings, sub-penny scores and transfer case');

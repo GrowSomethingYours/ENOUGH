@@ -69,7 +69,7 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
 .comparison{padding:11px 5px}.comparison h3{margin:13px 0 7px}#save{width:100%}
 @media(max-width:850px){.workbench{grid-template-columns:1fr}header{height:auto;flex-wrap:wrap;gap:6px;padding:12px 0}nav{order:3;width:100%}nav button{flex:1}}
 @media(max-width:520px){.workbench .inputs{grid-template-columns:repeat(2,minmax(0,1fr))}.workbench .box{padding:12px}nav button{padding:7px 2px}.answerHead h2{font-size:27px}}
-/* The prediction has no editable fields until the user selects or skips. */
+.answerHead svg{max-width:430px;margin:auto}.fine{font-size:14px;color:#c0dddf}.lenses{display:flex;gap:4px;flex-wrap:wrap}.lenses button{flex:1;color:#e5fff8;border:1px solid #8aafaf;border-radius:8px;font-size:14px;padding:8px 4px}.lenses [aria-pressed=true]{background:#b6f4db;color:#113237}.challenge .actions{margin-top:18px}.challenge .line{flex-wrap:wrap}.choice{text-align:left;flex-wrap:wrap}.choice span{margin-left:auto}.workbench .actions{margin-top:14px}.workbench .line{flex-wrap:wrap}.challenge .box p{line-height:1.45}
 .challenge{grid-template-columns:1.1fr 1fr;gap:22px;margin:24px 0}
 .challenge .answerHead{padding:25px}.challenge .line{font-size:17px}
 .sourceFacts{border-top:1px solid #608489;margin-top:20px;padding-top:6px}
@@ -84,6 +84,7 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
 </style></head><body><main id="app"></main><script>
 /* ENGINE */
 /* LAB */
+/* SOURCE UI */
 /* REPORT UI */
 /* INTERFACE */
 </script></body></html>

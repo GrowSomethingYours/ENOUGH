@@ -69,7 +69,7 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
 .comparison{padding:11px 5px}.comparison h3{margin:13px 0 7px}#save{width:100%}
 @media(max-width:850px){.workbench{grid-template-columns:1fr}header{height:auto;flex-wrap:wrap;gap:6px;padding:12px 0}nav{order:3;width:100%}nav button{flex:1}}
 @media(max-width:520px){.workbench .inputs{grid-template-columns:repeat(2,minmax(0,1fr))}.workbench .box{padding:12px}nav button{padding:7px 2px}.answerHead h2{font-size:27px}}
-/* The prediction has no editable fields until the user selects or skips. */
+.answerHead svg{max-width:430px;margin:auto}.fine{font-size:14px;color:#c0dddf}.lenses{display:flex;gap:4px;flex-wrap:wrap}.lenses button{flex:1;color:#e5fff8;border:1px solid #8aafaf;border-radius:8px;font-size:14px;padding:8px 4px}.lenses [aria-pressed=true]{background:#b6f4db;color:#113237}.challenge .actions{margin-top:18px}.challenge .line{flex-wrap:wrap}.choice{text-align:left;flex-wrap:wrap}.choice span{margin-left:auto}.workbench .actions{margin-top:14px}.workbench .line{flex-wrap:wrap}.challenge .box p{line-height:1.45}
 .challenge{grid-template-columns:1.1fr 1fr;gap:22px;margin:24px 0}
 .challenge .answerHead{padding:25px}.challenge .line{font-size:17px}
 .sourceFacts{border-top:1px solid #608489;margin-top:20px;padding-top:6px}
@@ -161,7 +161,7 @@ if (typeof module !== 'undefined') module.exports={solve,missions};
 // Two equally reliable reports with symmetric errors. With probability copy%
 // they share one reading, otherwise draw independently given the true state.
 // All four factors have denominator 100. Keep their product as an integer.
-function reportModel({prior,accuracy,copy,win,loss,budget,a,b}){
+function reportModel({prior,accuracy,copy,win,loss,budget,a,b,audit}){
   for(const p of [prior,accuracy,copy]){
     if(!Number.isInteger(p)||p<0||p>100)throw new Error('Invalid percentage');
   }
@@ -172,11 +172,32 @@ function reportModel({prior,accuracy,copy,win,loss,budget,a,b}){
     for(const x of [true,false])for(const y of [true,false]){
       const independent=(100-copy)*likelihood(y);
       const shared=x===y?100*copy:0;
-      const weight=base*likelihood(x)*(independent+shared);
-      if(weight)worlds.push({weight,safe,signals:[x?'1':'0',y?'1':'0']});
+      const reports=[x?'1':'0',y?'1':'0'];
+      // Preserve the unobserved origin to make its discovery a third purchase.
+      // Omitting the audit merges identical report pairs as in the two-test model.
+      const parts=audit===undefined?[independent+shared]:[independent,shared];
+      parts.forEach((part,j)=>{
+        const weight=base*likelihood(x)*part;
+        const signals=audit===undefined?reports:[...reports,String(j)];
+        if(weight)worlds.push({weight,safe,signals});
+      });
     }
   }
-  return {win,loss,budget,cost:[a,b],worlds};
+  return {win,loss,budget,cost:audit===undefined?[a,b]:[a,b,audit],worlds};
+}
+// Condition on two positives, after both fees have been paid. Price the
+// information separately from the cash cap. No audit can change the past.
+function afterAgreement(params,solver){
+  const m=reportModel({...params,audit:0});
+  const worlds=m.worlds.filter(w=>w.signals[0]==='1'&&w.signals[1]==='1')
+    .map(w=>({...w,signals:[w.signals[2]]}));
+  if(!worlds.length)return null;
+  const n=solver({...m,worlds,cost:[0],budget:0});
+  const branches=n.choices[0].children;
+  const value=n.choices[0].oneGain;
+  const left=params.budget-params.a-params.b;
+  return {n,branches,value,left,shared:branches.get('1')?.mass??0,
+    auditNet:n.stop+value-params.audit*n.mass};
 }
 // Scan every allowed setting. Group only adjacent percentages with the
 // same preference between buying information and acting immediately.
@@ -190,13 +211,201 @@ function buyingRanges(params,solve){
   }
   return ranges;
 }
-if(typeof module!=='undefined')module.exports={reportModel,buyingRanges};
+if(typeof module!=='undefined')module.exports={reportModel,buyingRanges,afterAgreement};
 
 'use strict';
-// The prediction belongs to the fixed starting case. Editing the calculator
-// afterwards cannot rewrite the grade. Null means unanswered, 0 is report A.
-const demoTerms=Object.freeze({prior:50,accuracy:80,copy:80,win:1000,loss:4000,budget:80,a:20,b:60});
-let terms={...demoTerms}, personalTitle='', prediction=null;
+// Two starting points. The vignette conditions on ++. The expedition draws
+// from the full distribution, with neither favourable report guaranteed.
+const pilot=Object.freeze({prior:50,accuracy:80,copy:50,win:1000,loss:5000,budget:130,a:20,b:60,audit:50});
+let sourcePage='desk', commitment=null, expedition=null, lens='?';
+function srcButton(key,label,style='plain',disabled=false){
+  return `<button type="button" data-go="src-${key}" class="${style}" ${disabled?'disabled':''}>${label}</button>`;
+}
+function srcHeading(step,title,sub){
+  return `<div class="intro"><div class="tag">03 / ${step}</div><h1 tabindex="-1">${title}</h1><p>${sub}</p></div>`;
+}
+const srcLabel=s=>s==='1'?t('Shared','同源'):s==='0'?t('Independent','独立'):t('Origin unknown','来源待查');
+const signalLabel=(i,s)=>i===2?srcLabel(s):s==='1'?t('Positive','看好'):s==='0'?t('Negative','不看好'):t('Sealed','未读');
+function sourceMap([a,b,origin]){
+  // A source is one measurement, not a report. The unknown state has
+  // dashed, unconnected leads so it does not imply either architecture.
+  const shared=origin==='1', unknown=origin==='?';
+  const edges=unknown?'M103 91v30M297 91v30':shared?
+    'M103 91v18Q103 117 111 117H289Q297 117 297 109V91M200 117v26':'M103 91v52M297 91v52';
+  const card=(x,s,i)=>`<g transform="translate(${x-74} 15)">
+    <path d="M0 0H130L148 18V76H0Z" fill="#fbf8eb"/>
+    <path d="M130 0v18h18" fill="#d6dbcb"/>
+    <text x="13" y="23" fill="#486563" font-size="12" letter-spacing="1.3">${t('REPORT','报告')}  ${'AB'[i]}</text>
+    <text x="13" y="56" font-size="21" font-weight="bold" fill="${s==='0'?'#a53c1e':'#164b4c'}">${signalLabel(i,s)}</text>
+    <path d="M113 39h20m-20 6h12m-12 7h17m-17 5h10" stroke="#89aaa1" stroke-width="2"/></g>`;
+  const core=(x,id)=>`<g transform="translate(${x} 143)">
+    <rect x="-54" width="108" height="17" rx="8" fill="#f4c48a"/>
+    <path d="M-40 0l6 17m3-17 7 17M0 0l-5 17M9 0l-5 17m21-17 8 17" stroke="#9a592b" stroke-width="3"/>
+    <text y="38" text-anchor="middle" fill="#fff1cf" font-size="13">${t('Reading','观测')} ${id}</text></g>`;
+  return `<svg viewBox="0 0 400 195" role="img" aria-label="A ${signalLabel(0,a)}, B ${signalLabel(1,b)}, ${srcLabel(origin)}">
+    ${card(103,a,0)}${card(297,b,1)}<path d="${edges}" stroke="#91dfcc" fill="none" stroke-width="2" ${unknown?'stroke-dasharray="4 3"':''}/>
+    ${unknown?`<text x="200" y="156" text-anchor="middle" font-size="17" fill="#f8c891">?　${srcLabel(origin)}</text>`:
+      shared?core(200,'01'):core(103,'01')+core(297,'02')}</svg>`;
+}
+function desk(){
+  const p=pilot;
+  return srcHeading(t('The field archive','野外档案'),t('Two reports. How many sources?','两份报告，几个来源？'),
+    t('Both reports favour a trial at an ice station. Did they use separate core readings, or did someone copy the first result?',
+    '两份报告都支持在冰站启动试验。它们各自用了独立的冰芯观测，还是重复引用了同一条结果？'))+
+    `<div class="grid challenge"><section class="answerHead">
+    <small>${t('Ice station · Fictional case','极地冰站 · 虚构案例')}</small>
+    ${sourceMap(['1','1','?'])}
+    ${line(t('Before the reports · success','读报告前 · 成功概率'),p.prior+'%')}
+    ${line(t('Before the reports · shared source','读报告前 · 同源概率'),p.copy+'%')}
+    ${line(t('Accuracy in either outcome','判断成败的准确率'),p.accuracy+'%')}
+    <p class="fine">${t('A shared reading is copied exactly. Otherwise the readings are independent given the outcome. Source type and project success start independent.',
+       '同源时完全复制观测，异源时给定试验结果两次观测独立。最初来源类型与试验成败独立。')}</p></section>
+    <section class="box"><h2>${t('What would you do now?','现在你怎么选？')}</h2>
+    <p>${t('Maximise expected net value. The two reports are already paid for. You have £50 left.',
+      '目标是期望净收益最高。两份报告已经付过钱，还剩 £50。')}</p>
+    ${srcButton('send',labAction('send')+'<span>+£1,000 / −£5,000</span>','choice')}
+    ${srcButton('hold',labAction('hold')+'<span>£0</span>','choice')}
+    ${srcButton('audit',labAction(2)+'<span>£50</span>','choice')}
+    <p class="note">${t('The audit checks the original IDs with certainty. It tells you only whether the reading was reused. Then you can act or walk away.',
+       '本题假设核对原始编号能完全查明两份报告是否同源。查完仍可行动或放弃。')}</p>
+    ${srcButton('lab',t('Skip to calculator →','跳过，直接试算 →'))}</section></div>`;
+}
+const prob2=x=>Number((100*x).toFixed(2))+'%';
+function deskResult(){
+  const {n,branches,shared,value,auditNet,left}=afterAgreement(pilot,solve);
+  const choices={send:n.send,hold:0,audit:auditNet};
+  const best=Math.max(...Object.values(choices));
+  const gap=(best-choices[commitment])/n.mass;
+  const branch=branches.get(lens);
+  const card=branch||n;
+  const label=labAction(commitment==='audit'?2:commitment);
+  return srcHeading(t('The same two positives','同样的两份好消息'),t('Agreement changes the odds.','一致的好消息，也改变了同源概率。'),
+    t('Compare both possible origins. No new report was added.','切换两种可能的来源。报告内容始终不变。'))+
+    `<div class="grid challenge"><section class="answerHead">
+      <small>${t('Compare scenarios · no random draw','情景对照 · 没有随机抽取')}</small>
+      ${sourceMap(['1','1',lens])}
+      <div class="lenses">${['?','0','1'].map(k=>`<button data-go="src-see${k}" aria-pressed="${k===lens}">${srcLabel(k)}</button>`).join('')}</div>
+      ${line(t('Chance of success','成功概率'),prob2(card.good/card.mass))}
+      ${line(t('Act now · expected value','现在行动 · 期望值'),gbp(card.send/card.mass))}
+      ${line(t('Best next move','最优下一步'),branch?labAction(branch.pick):labAction(2))}
+      <p class="fine">${t('Acting breaks even at ','行动的盈亏平衡点为 ')+prob2(pilot.loss/(pilot.win+pilot.loss))}</p></section>
+      <section class="box"><small>${t('Your decision','你的选择')}</small>
+      <h2>${label} · ${gap?t('Gap ','差额 ')+gbp(gap):t('Optimal','最优')}</h2>
+      <p>${t('Of 100 comparable projects, expect 25 shared and 17 independent pairs of positive reports. Among those 42 pairs, 25 share a source.',
+      '每 100 个同类试验，预计有 25 个同源、17 个独立的两份都看好的案例。在这 42 个两份都看好的案例中，25 个同源。')}</p>
+      ${line(t('Chance of sharing','同源概率'),pilot.copy+'% → '+prob2(shared/n.mass))}
+      ${line(t('Before checking · act now','核查前 · 直接行动'),gbp(n.send/n.mass))}
+      ${line(t('Audit then choose · after fee','核查后决定 · 已扣费'),labMoney(Number((auditNet/n.mass).toFixed(2))))}
+      <div class="result"><b>${t('The audit is worth about ','核查的价值约为 ')+gbp(value/n.mass)}</b>
+      <p>${t('Act on independent positives. Walk away on a copy. That flexibility is worth more than the £50 fee. Only £50 remains in the budget.',
+        '独立就行动，同源就放弃。能据此改变行动，价值超过了 £50 的报价。剩余预算只有 £50。')}</p></div>
+      <details><summary>${t('Check the calculation','核对计算')}</summary>
+      <p>½ × ½ = 25%　·　½ × (0.8² + 0.2²) / 2 = 17%</p>
+      <p>${[...branches].map(([k,c])=>srcLabel(k)+' · '+prob2(c.good/c.mass)+' → '+labAction(c.pick)).join('<br>')}</p>
+      <p>${t('Before fee','扣费前')} ${gbp((value+n.stop)/n.mass)} − ${gbp(n.stop/n.mass)} ≈ ${gbp(value/n.mass)}. ${t('Cash left','余额')} ${gbp(left)}.</p></details>
+      <div class="actions">${srcButton('play',t('Rewind · spend £130 →','回到起点 · 支配 £130 →'),'primary')}${srcButton('lab',t('Calculator','试算'))}</div>
+      </section></div>`;
+}
+function beginTrip(params,unit=Math.random()){
+  const model=reportModel(params),root=solve(model);
+  let draw=unit*root.mass;
+  const id=model.worlds.findIndex(w=>(draw-=w.weight)<0);
+  return {params:{...params},model,root,n:root,id,seen:['?','?','?'],steps:[],done:null};
+}
+function takeStep(trip,k){
+  const {model,n,id}=trip;
+  if(trip.done)return;
+  if(typeof k==='number'&&!n.choices[k])return;
+  trip.steps.push({at:n,k});
+  if(typeof k==='number'){
+    const reading=model.worlds[id].signals[k];
+    trip.seen[k]=reading;
+    trip.n=n.choices[k].children.get(reading);
+  }else trip.done=k;
+}
+function historyText(trip){
+  return trip.steps.map(({k})=>labAction(k)+(typeof k==='number'?' · '+signalLabel(k,trip.seen[k]):'')).join(' → ');
+}
+function tripResult(trip){
+  const {root,steps,model,id,n,done,params}=trip;
+  const wrong=steps.find(({at,k})=>at.best!==score(k,at));
+  const paid=model.budget-n.budget;
+  const cash=(done==='hold'?0:model.worlds[id].safe?model.win:-model.loss)-paid;
+  const without=solve(reportModel({...params,audit:undefined}));
+  return `<small>${t('Decisions on this path','本轮路径评分')}</small>
+    <h2>${wrong?t('A better move was available','有一步可以更好'):t('Optimal throughout','全程最优')}</h2>
+    ${wrong?`<p>${t('First missed opportunity','首次错失的机会')} · ${labAction(wrong.k)} → ${labAction(wrong.at.pick)}
+    (${t('expected gain then','当时期望改善')} ${gbp((wrong.at.best-score(wrong.k,wrong.at))/wrong.at.mass)})</p>`:''}
+    ${line(t('Realised net after fees','本轮实际净收益'),gbp(cash))}
+    <div class="result"><b>${t('From the start · best expected net','从零开始 · 最优期望净收益')}</b>
+    ${line(t('Audit available','可核查来源'),labMoney(root.best/root.mass))}
+    ${line(t('No audit available','无法核查来源'),labMoney(without.best/without.mass))}
+    ${Object.keys(pilot).every(k=>params[k]===pilot[k])?`
+    ${line(t('A, then B if positive, audit on ++','A 看好才买 B，两份都看好才核查'),gbp(-model.cost[0]+root.choices[0].children.get('1').choices[1].score/root.mass))}
+    ${line(t('Audit first','先核查来源'),gbp(root.choices[2].score/root.mass))}
+    <p>${t('If A is positive, check its origin before paying for B. A copy cannot improve the odds. Buy B only for a separate reading, then act only if it is positive.',
+      'A 看好时，先查来源。若 B 是复制件就放弃，若独立才买 B，且仅在 B 也看好时行动。')}</p>`:''}</div>
+    <details><summary>${t('Inspect the full policy','查看完整策略')}</summary>
+      ${line(t('First move','第一步'),labAction(root.pick))}${labPath(root)}</details>
+    <div class="actions">${srcButton('lab',t('Change assumptions & save →','更改假设与保存 →'),'primary')}
+    ${srcButton('again',t('New draw','重新抽取'))}</div>`;
+}
+function tripView(){
+  const tr=expedition,{n,model,seen,done,params}=tr;
+  const shown=done?model.worlds[tr.id].signals:seen;
+  const controls=model.cost.map((cost,i)=>{
+    const used=seen[i]!=='?',available=!!n.choices[i];
+    const note=used?signalLabel(i,seen[i]):available?gbp(cost):t('Over budget','超预算');
+    return srcButton(String(i),labAction(i)+'<span>'+note+'</span>','choice',!available);
+  }).join('');
+  return srcHeading(t('From the beginning','从零开始'),t('Which evidence is worth buying?','哪些证据值得买？'),
+    t('New draw. All readings and their origin are fixed before play. Maximise expected net value. You can stop at any time.',
+    '全新抽样。观测和来源已在开局确定。目标是最高期望净收益，随时可以停止。'))+
+    `<div class="grid challenge"><section class="answerHead">
+    <small>${done?t('Revealed after choosing','决策后揭示全部结果'):t('Evidence collected','已获证据')}</small>
+    ${sourceMap(shown)}
+    ${line(t('Success at decision time','决策时成功概率'),prob2(n.good/n.mass))}
+    ${line(t('Gain / loss','收益 / 损失'),gbp(model.win)+' / '+gbp(-model.loss))}
+    ${line(t('Accuracy / prior sharing','准确率 / 同源先验'),params.accuracy+'% / '+params.copy+'%')}
+    <p class="fine">${historyText(tr)}</p>
+    ${done?line(t('Underlying trial','试验真实状态'),model.worlds[tr.id].safe?t('Success','成功'):t('Failure','失败')):''}
+    </section><section class="box">${done?tripResult(tr):`
+    <div class="money"><small>${t('Remaining','剩余预算')}</small><b>${gbp(n.budget)} / ${gbp(model.budget)}</b></div>
+    ${controls}
+    <p class="note">${t('An audit reveals whether B copies A, even before either report is opened. Only the source IDs are checked. A copy repeats A exactly. Otherwise readings are conditionally independent.',
+    '即使还没读报告，也能核查观测编号，确定 B 是否复制 A。核查不透露报告内容。异源时给定成败，两次观测独立。')}</p>
+    <p class="note">${accuracyNote(params.accuracy)}</p>
+    <div class="duo">${srcButton('act',labAction('send'),'primary')}${srcButton('stop',labAction('hold'),'secondary')}</div>`}
+    </section></div>`;
+}
+function sourceScreen(){
+  if(sourcePage==='desk')return desk();
+  const view=sourcePage==='reveal'?deskResult():sourcePage==='trip'?tripView():labView();
+  return view+`<footer>${srcButton('reset',t('Restart the case','回到原题'))}
+    ${sourcePage==='trip'&&!expedition.done?srcButton('lab',t('End round & open calculator','结束本轮并试算')):''}
+    ${sourcePage==='lab'&&commitment?srcButton('review',t('Review original choice','回看原题选择')):''}</footer>`;
+}
+function sourceCommand(action){
+  if(action==='reset'){
+    commitment=expedition=null;
+    terms={...pilot}; personalTitle=''; sourcePage='desk';
+  }else if(action==='lab')sourcePage='lab';
+  else if(action==='review'&&commitment)sourcePage='reveal';
+  else if(sourcePage==='desk'&&['send','hold','audit'].includes(action)){
+    commitment=action; lens='?'; sourcePage='reveal';
+  }else if(sourcePage==='reveal'&&action.startsWith('see'))lens=action.slice(3);
+  else if(['play','again','custom'].includes(action)){
+    const p=action==='play'?pilot:action==='again'?expedition.params:terms;
+    if(action==='play'){terms={...pilot};personalTitle='';}
+    expedition=beginTrip(p); sourcePage='trip';
+  }else if(sourcePage==='trip'){
+    const move={'0':0,'1':1,'2':2,act:'send',stop:'hold'}[action];
+    if(move!==undefined)takeStep(expedition,move);
+  }
+}
+
+'use strict';
+let terms={...pilot}, personalTitle='';
 
 // All report scores use mass 10^8. Keep all meaningful digits, including
 // differences smaller than a penny, without displaying binary float noise.
@@ -205,58 +414,6 @@ function labMoney(n){
   return (n<0?'−':'')+'£'+abs.toLocaleString('en-GB',{
     minimumFractionDigits:Number.isInteger(abs)?0:2, maximumFractionDigits:8
   });
-}
-function question(){
-  const m=demoTerms;
-  const option=(key,price)=>`<button class="choice" data-go="pick-${key}">${labAction(key)}
-    <span>${price}</span></button>`;
-  return `<div class="intro"><div class="tag">${t('03 / Your call','03 / 由你决定')}</div>
-  <h1>${t('Two reports. How many sources?','两份报告，几个来源？')}</h1>
-  <p>${t('Choose a first move to maximise expected net earnings. After each report you can decide again.',
-  '请选出期望净收益最高的第一步。每拿到一份报告，你都能重新决定下一步。')}</p></div>
-  <div class="grid challenge">
-    <section class="answerHead">
-      <small>${t('A pilot project','一项试点计划')}</small>
-      <h2>${m.prior}% ${t('chance of success','成功概率')}</h2>
-      ${line(t('Gain on success','成功收益'),'+'+gbp(m.win))}
-      ${line(t('Loss on failure','失败损失'),gbp(-m.loss))}
-      ${line(t('Report budget','报告预算'),gbp(m.budget))}
-      <div class="sourceFacts">
-      <p>${t(`Each report is ${m.accuracy}% accurate for both successes and failures.`,`无论试点成败，每份报告都有 ${m.accuracy}% 的概率报对。`)}</p>
-      <p>${t(`There is an ${m.copy}% chance the reports reuse the same reading. Otherwise their errors are independent given the outcome. You cannot see which source was used.`,
-      `两份报告有 ${m.copy}% 的概率共用一次观测。其余情况下，给定真实结果，两份报告的误差独立。你无法看出它们是否同源。`)}</p></div>
-    </section>
-    <section class="box"><h2>${t('What would you do first?','你的第一步是？')}</h2>
-      ${option('send',t('Start now','立即启动'))}${option('hold','£0')}
-      ${option(0,gbp(m.a))}${option(1,gbp(m.b))}
-      <p class="note">${t('Fees are paid even if you walk away. We assume the best follow-up after your first move.',
-      '即使放弃也要付已购报告的费用。评分假定第一步之后采用最优策略。')}</p>
-      <button data-go="pick-skip" class="plain">${t('Skip to calculator →','跳过，直接试算 →')}</button>
-    </section>
-  </div>`;
-}
-function agreementStats(model){
-  const both=model.worlds.filter(w=>w.signals.every(v=>v==='1'));
-  const mass=both.reduce((sum,w)=>sum+w.weight,0);
-  const good=both.reduce((sum,w)=>sum+(w.safe?w.weight:0),0);
-  return {mass,good,display:mass?(100*good/mass).toFixed(2).replace(/\.?0+$/,'')+'%':t('Impossible','不会发生')};
-}
-function predictionResult(chosen){
-  const m=reportModel(demoTerms),r=solve(m);
-  const value=score(chosen,r), gap=(r.best-value)/r.mass;
-  const {mass,good,display}=agreementStats(m);
-  const gross=gbp((good*m.win-(mass-good)*m.loss)/r.mass);
-  const fees=gbp(m.cost[0]+m.cost[1]*r.choices[0].children.get('1').mass/r.mass);
-  const result=labMoney(r.choices[0].score/r.mass);
-  const choice=gap===0?t('Optimal first move','第一步最优'):t('Expected shortfall ','期望差额 ')+labMoney(gap);
-  return `<section class="recap" tabindex="-1"><small>${t('Original case · 80% shared','原题 · 80% 共用观测')}</small>
-    <h2>${labAction(chosen)} · ${choice}</h2>
-    <p>${t(`If both reports are positive, success is ${display} likely. That clears the 80% threshold for acting. Should you pay to find out?`,
-      `如果两份都看好，成功率为 ${display}，超过行动所需的 80%。那么，提前花钱查清是否划算？`)}</p>
-    <p>${t(`Buy A first and buy B only after a positive A. Act only on two positives. Average return ${gross} less average fees ${fees} gives ${result}. Walking away now pays £0.`,
-      `先买 A，A 看好才买 B，两份都看好才行动。平均收益 ${gross} 减去平均费用 ${fees}，净得 ${result}。直接放弃则是 £0。`)}</p>
-    <button id="compare" class="plain">${t('Try the same case at 79% shared →','把原题的共用概率改成 79% 试试 →')}</button>
-  </section>`;
 }
 function accuracyNote(p){
   if(p===50)return t('At 50% symmetric accuracy the reports give no information about success.',
@@ -270,10 +427,10 @@ function labView(){
     <input required type="number" min="0" max="${max}" step="1" inputmode="numeric"
       name="${id}" value="${terms[id]}"></label>`;
   return `<div class="intro"><div class="tag">${t('03 / Your decision','03 / 你的决策')}</div>
-  <h1>${t('Two reports. How many sources?','两份报告，几个来源？')}</h1>
+  <h1 tabindex="-1">${t('Two reports. How many sources?','两份报告，几个来源？')}</h1>
   <p>${t('Try a decision of your own. You can act, walk away for £0, or pay for evidence. Maximise expected net value.',
   '用自己的问题试一次。行动、放弃（收益为 £0），或付费调查。目标是让期望净收益最高。')}</p></div>
-  ${prediction==='skip'?'':predictionResult(prediction)}
+
   <div class="grid workbench"><form id="terms" class="box">
     <label>${t('Your decision · optional, kept on this page','决策名称 · 可选，仅留在本页')}
     <input id="title" type="text" maxlength="100" placeholder="${t('Should we launch a pilot?','要不要启动试点？')}"></label>
@@ -284,16 +441,19 @@ function labView(){
       ${field('budget',t('Survey budget £','调查预算 £'))}
       ${field('a',t('Report A £','报告 A 价格 £'))}
       ${field('b',t('Report B £','报告 B 价格 £'))}
+      ${field('audit',t('Source audit £','核查来源 £'))}
       ${field('accuracy',t('Accuracy %','准确率 %'),100)}
     </div>
+    <button type="button" class="plain" id="cap"></button>
     <p class="note">${t('Both reports have the same accuracy for success and failure. Enter whole percentages and pounds. Fees come out of the survey budget.',
      '两份报告的准确率相同，判断成功和失败的准确率也相同。百分数和金额均填整数。调查费受预算限制。')}</p>
-    <div class="dependency"><label for="copy">${t('Chance of a shared reading','共用同一次观测的概率')} <output id="share">${terms.copy}%</output></label>
+    <div class="dependency"><label for="copy">${t('Prior chance of sharing','同源先验概率')} <output id="share">${terms.copy}%</output></label>
     <input id="copy" name="copy" type="range" min="0" max="100" value="${terms.copy}">
     <div class="row"><small>${t('Independent','独立观测')}</small><small>${t('Exact copy','完全重复')}</small></div>
-    <p class="note">${t('Drag to change only the source relationship. Otherwise the reports are independent given the outcome.',
-      '拖动只改变来源关系。未共用观测时，给定真实结果，两份报告彼此独立。')}</p></div>
-    <button type="button" class="plain" id="example">${t('Retry the original challenge','重新挑战原题')}</button>
+    <p class="note">${t('An audit reveals only whether a reading was copied. Separate readings are independent given the outcome.',
+      '核查能完全查明是否同源。未共用观测时，给定真实结果，两份报告彼此独立。')}</p></div>
+    <div class="actions">${srcButton('custom',t('Play these terms','按此设定试玩'),'primary')}
+    <button type="button" class="plain" id="example">${t('Restore £130 case','恢复 £130 案例')}</button></div>
   </form><div>
     <div id="answer" aria-live="polite"></div>
     <button class="secondary" id="save">${t('Save decision record ↓','保存决策记录 ↓')}</button>
@@ -302,6 +462,7 @@ function labView(){
   </div></div>`;
 }
 function labAction(k){
+  if(k===2)return t('Audit source','核查来源');
   if(typeof k==='number')return t('Buy report ','购买报告 ')+(k?'B':'A');
   return k==='send'?t('Act','行动'):t('Walk away','放弃');
 }
@@ -310,20 +471,21 @@ function labPath(n){
   if(!choice)return '';
   const key=n.pick?'B':'A';
   return [...choice.children].map(([v,child])=>{
-    const label=key+(v==='1'?t(' positive',' 看好'):t(' negative',' 不看好'));
+    const label=n.pick===2?srcLabel(v):key+(v==='1'?t(' positive',' 看好'):t(' negative',' 不看好'));
     return '<div class="follow">'+line(label+' · '+t('success ','成功率 ')+pct(child.good/child.mass),labAction(child.pick))+labPath(child)+'</div>';
   }).join('');
 }
 function labResult(params){
   const model=reportModel(params),r=solve(model);
-  const agreement=agreementStats(model).display;
+  const audit=afterAgreement(params,solve);
+  const agreement=audit?prob2(audit.n.good/audit.n.mass):t('Impossible','不会发生');
   const warning=accuracyNote(params.accuracy);
   const buy=buyingRanges(params,solve).filter(v=>v.buy);
   const ranges=buy.map(v=>v.start===v.end?v.start+'%':v.start+'–'+v.end+'%').join(' / ');
   const gain=(r.best-r.stop)/r.mass;
 
   const tie=[0,r.send,...r.choices.filter(Boolean).map(c=>c.score)].filter(s=>s===r.best).length>1;
-  return `<section class="answerHead"><small>${t('Best first move','最优第一步')}</small>
+  return `<section class="answerHead"><small>${t('Best first move · before buying','购买前 · 最优第一步')}</small>
     <h2>${labAction(r.pick)}${tie?t(' · tied',' · 并列'):''}</h2>
     ${line(t('Success if both report positive','两份都看好时的成功率'),agreement)}
     ${line(t('Best expected net','最优期望净收益'),labMoney(r.best/r.mass))}
@@ -334,6 +496,7 @@ function labResult(params){
        `共用观测概率为 ${ranges} 时，先调查的期望净收益严格高于立即决定。`):
        t('At every setting, deciding now is at least as good.','所有设置下，立即决定的期望净收益都不低于先调查。')}</p>
     <p>${t('All 101 whole percentages checked. Other inputs held fixed.','已逐一验算 101 个整数百分比，其他输入保持不变。')}</p></div>
+    ${auditPanel(audit,params)}
     <div class="comparison"><h3>${t('Compare first moves','比较第一步')}</h3>
     <p class="note">${t('Expected net with optimal follow-up. Each fee is charged only when incurred.','按后续最优选择计算期望净收益，仅扣实际发生的费用。')}</p>
     ${line(labAction('send'),labMoney(r.send/r.mass))}${line(labAction('hold'),gbp(0))}
@@ -348,38 +511,33 @@ function bindLab(){
     $('#share').textContent=$('#copy').value+'%';
     const valid=form.checkValidity();
     $('#save').disabled=!valid;
-    const compare=$('#compare');
-    if(compare)compare.hidden=!valid||Object.keys(demoTerms).some(k=>
-      k!=='copy'&&form.elements.namedItem(k).valueAsNumber!==demoTerms[k]);
+    $('[data-go="src-custom"]').disabled=!valid;
+    $('#cap').hidden=true;
     if(!valid){
       $('#answer').textContent=t('Check the highlighted amounts. Use whole pounds from 0 to 10,000,000 and percentages from 0 to 100.',
         '请检查标出的输入框。英镑填 0 至 10,000,000 的整数，百分比填 0 至 100 的整数。');
       return;
     }
     for(const k of Object.keys(terms))terms[k]=form.elements.namedItem(k).valueAsNumber;
+    const target=terms.budget===130?129:130;
+    $('#cap').hidden=Object.keys(pilot).some(k=>k!=='budget'&&terms[k]!==pilot[k]);
+    $('#cap').textContent=t('Try a budget of ','试试预算 ')+gbp(target)+' →';
+    $('#cap').onclick=()=>{form.elements.namedItem('budget').value=target;update();};
     $('#answer').innerHTML=labResult(terms);
   }
   form.onsubmit=e=>e.preventDefault();
   form.oninput=update;
   $('#example').onclick=()=>{
-    terms={...demoTerms};
+    terms={...pilot};
     personalTitle='';
-    prediction=null;
     drawUI();
-    $('[data-go="pick-send"]').focus({preventScroll:true});
-    window.scrollTo(0,0);
-  };
-  if($('#compare'))$('#compare').onclick=()=>{
-    terms.copy=79;
-    drawUI();
-    $('#copy').focus({preventScroll:true});
-    $('.answerHead').scrollIntoView({block:'center'});
+    $('#title').focus();
   };
   $('#save').onclick=()=>{
     const rows=Object.keys(terms).map(k=>k+' = '+terms[k]);
-    const assumptions=t('GBP, whole percentages. Shared observation with probability copy%, otherwise conditionally independent. Equal symmetric accuracy. Maximise expected net. Expected amounts retain fractions of a penny.',
-      '金额单位为英镑，概率为百分数。copy 为共用观测的概率，其余情况按给定真实结果后相互独立处理。两报告正确率相同且对称。目标为最高期望净收益，期望值保留不足一便士的差额。');
-    const body=['ENOUGH. / '+personalTitle,assumptions,...rows,'',$('#answer').innerText].join('\n');
+    const assumptions=t('GBP, whole percentages. Shared observation with probability copy%, otherwise conditionally independent. Equal symmetric accuracy. Audit identifies the source relationship perfectly. Maximise expected net. Expected amounts retain fractions of a penny.',
+      '金额单位为英镑，概率为百分数。copy 为共用观测的概率，其余情况按给定真实结果后相互独立处理。两报告正确率相同且对称。核查可完全确定来源关系。目标为最高期望净收益，期望值保留不足一便士的差额。');
+    const body=['ENOUGH. / '+personalTitle,...receiptHistory(),'',t('Current calculator · before any purchase','当前试算 · 购买前'),assumptions,...rows,'',$('#answer').innerText].join('\n');
     const link=document.createElement('a');
     link.href=URL.createObjectURL(new Blob([body],{type:'text/plain;charset=utf-8'}));
     link.download='ENOUGH-decision.txt';
@@ -387,6 +545,44 @@ function bindLab(){
     setTimeout(()=>URL.revokeObjectURL(link.href),1000);
   };
   update();
+}
+// The conditional question has its own budget and a different denominator.
+// Keep the decision in integer score units even at sub-penny margins.
+function auditPrice(amount){
+  return Math.abs(amount-Math.round(amount))<0.005?labMoney(amount):gbp(amount);
+}
+function auditPanel(z,p){
+  if(!z)return '';
+  const {shared,n,value,left,auditNet,branches}=z;
+  const status=left<0?t('The pair exceeds the budget.','预算买不起两份报告。'):
+    left<p.audit?t('Audit exceeds the remaining budget.','余额不足以核查。'):
+    auditNet>n.stop?labAction(2):auditNet===n.stop?t('Audit or decide now · tied','核查或立即决定 · 并列'):labAction(n.pick);
+  return `<section class="result"><b>${t('If both reports are already positive','如果已经读到两份好消息')}</b>
+    ${line(t('Chance of sharing now','同源后验概率'),prob2(shared/n.mass))}
+    ${line(t('Audit break-even fee, ignoring cap','不考虑预算的核查盈亏平衡价'),'≈ '+auditPrice(value/n.mass))}
+    ${left>=0?line(t('Remaining budget','剩余预算'),gbp(left)):''}
+    ${line(t('Next move','下一步'),status)}
+    ${[...branches].map(([k,b])=>line(srcLabel(k)+' · '+prob2(b.good/b.mass),labAction(b.pick))).join('')}
+    <p>${t('The fee threshold compares an audit with deciding immediately after two positives. Previous fees are sunk.',
+    '临界价比较两份都看好时核查与立刻决定的收益。此前报告费用已经支出。')}</p></section>`;
+}
+function receiptHistory(){
+  const rows=[];
+  if(commitment){
+    const z=afterAgreement(pilot,solve);
+    rows.push(t('Original case · two positives','原题 · 两份都看好'),JSON.stringify(pilot),
+      t('Choice · ','选择 · ')+labAction(commitment==='audit'?2:commitment),
+      t('Shared after agreement · ','同源后验 · ')+prob2(z.shared/z.n.mass),
+      t('Audit value before cap ≈ ','核查价值（未计预算限制）≈ ')+gbp(z.value/z.n.mass),
+      t('Independent → act. Shared → walk away.','独立则行动，同源则放弃。'));
+  }
+  if(expedition){
+    const tr=expedition;
+    rows.push(t('Last round','上轮记录'),JSON.stringify(tr.params),historyText(tr),
+      t('Remaining · ','余额 · ')+gbp(tr.n.budget),
+      t('Optimal expected net at start · ','开局最优期望净收益 · ')+labMoney(tr.root.best/tr.root.mass));
+  }
+  return rows;
 }
 
 'use strict';
@@ -690,15 +886,11 @@ function bindSettings(){
 function drawUI(){
   document.documentElement.lang=zh?'zh':'en';
   const header=`<header><span class="logo">ENOUGH<i>.</i></span>
-  <nav>${[t('01 / Ice','01 冰下'),t('02 / Rift','02 裂谷'),t('03 / Your call','03 自定义')].map((x,i)=>`<button data-go="m${i}" class="${stage===i?'active':''}" aria-pressed="${i===stage}">${x}</button>`).join('')}</nav>
+  <nav>${[t('01 / Ice','01 冰下'),t('02 / Rift','02 裂谷'),t('03 / Source','03 来源')].map((x,i)=>`<button data-go="m${i}" class="${stage===i?'active':''}" aria-pressed="${i===stage}">${x}</button>`).join('')}</nav>
   <button class="lang" data-go="lang">${zh?'EN':'中文'}</button></header>`;
   if(stage===2){
-    if(prediction===null){
-      $('#app').innerHTML=header+question();
-      return;
-    }
-    $('#app').innerHTML=header+labView();
-    bindLab();
+    $('#app').innerHTML=header+sourceScreen();
+    if(sourcePage==='lab')bindLab();
     return;
   }
   const {n,done,m}=game;
@@ -730,12 +922,10 @@ function drawUI(){
 $('#app').addEventListener('click',e=>{
   const cmd=e.target.closest('[data-go]')?.dataset.go;
   if(!cmd||cmd==='inspect'||cmd==='defaults')return;
-  if(cmd.startsWith('pick-')&&stage===2&&prediction===null){
-    const key=cmd.slice(5);
-    if(!['send','hold','0','1','skip'].includes(key))return;
-    prediction=key==='0'||key==='1'?Number(key):key;
+  if(stage===2&&cmd.startsWith('src-')){
+    sourceCommand(cmd.slice(4));
     drawUI();
-    $(key==='skip'?'#title':'.recap').focus({preventScroll:true});
+    $('h1').focus({preventScroll:true});
     window.scrollTo(0,0);
     return;
   }

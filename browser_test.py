@@ -190,7 +190,10 @@ with sync_playwright() as pw:
         with page.expect_download() as event:
             page.locator('#save').click()
         record=event.value.path().read_text()
-        assert '119.05' in record and '59.52%' in record and 'audit = 50' in record
+        assert '119.05' in record and '59.52%' in record and '£50' in record
+        assert '−£70' in record and '0–76%' in record and '£130' in record
+        assert ('上轮试玩' if lang=='zh' else 'Last round') in record
+        assert all(x not in record for x in ('{','}','copy =','audit =','undefined','NaN'))
         src('reset')
         unspoiled()
         choose('lab')
@@ -224,7 +227,9 @@ with sync_playwright() as pw:
         with page.expect_download() as event:
             page.locator('#save').click()
         record=event.value.path().read_text()
-        assert '试验 <pilot> & check' in record and 'copy = 80' in record and '0–79%' in record
+        assert '试验 <pilot> & check' in record and ('同源先验 80%' if lang=='zh' else 'Prior sharing 80%') in record and '0–79%' in record
+        assert ('上轮试玩' if lang=='zh' else 'Last round') not in record
+        assert '119.05' not in record
         fields(prior=101)
         assert page.locator('#save').is_disabled()
         assert page.locator('[data-go="src-custom"]').is_disabled()

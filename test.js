@@ -237,6 +237,7 @@ assert.equal(positive.choices[2].children.get('1').pick,'hold');
 assert.equal(positive.choices[2].children.get('0').pick,1);
 assert.equal(origin.choices[0].children.get('0').pick,'hold');
 assert.equal(origin.choices[2].score/origin.mass,35);
+assert.equal(origin.choices[1].score/origin.mass,20);
 assert.equal(positive.choices[1].score/origin.mass-20,39);
 assert.equal(solve(reportModel({...pilot,audit:undefined})).best/origin.mass,10);
 assert.equal(solve(reportModel({...pilot,budget:129})).best/origin.mass,10);
@@ -293,6 +294,19 @@ assert.match(run('accuracyNote(20)'),/80%/);
 assert.match(run('accuracyNote(50)'),/no information/);
 assert.equal(run('accuracyNote(80)'),'');
 assert.match(run('labResult({...pilot,prior:0,accuracy:100})'),/Impossible/);
+
+// The receipt must survive budget edits without rewriting the earlier round.
+run("expedition=beginTrip(pilot,0.05);[0,2,1,'send'].forEach(k=>takeStep(expedition,k))");
+const text=run('decisionReceipt({...pilot,budget:129})');
+assert.match(text,/Budget £129/);
+assert.match(text,/Best expected net · £10\n/);
+assert.match(text,/Last round[\s\S]+Budget £130[\s\S]+Realised net · £870/);
+assert.match(text,/£211\.90/);
+assert.doesNotMatch(text,/[{}]|undefined|NaN/);
+assert.match(run('decisionReceipt('+JSON.stringify({...tiny,audit:50})+')'),/£0\.0004/);
+run("expedition=beginTrip(pilot,0.05);takeStep(expedition,0)");
+assert.match(run('decisionReceipt(pilot)'),/ended before a final choice/);
+assert.doesNotMatch(run('decisionReceipt(pilot)'),/Realised net/);
 
 console.log('PASS · two missions, limits, invalid inputs, 1,600 policy comparisons, build parity');
 console.log('PASS · 362 price points across both slider ranges');

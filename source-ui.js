@@ -40,8 +40,8 @@ function desk(){
     `<div class="grid challenge"><section class="answerHead">
     <small>${t('Ice station · Fictional case','极地冰站 · 虚构案例')}</small>
     ${sourceMap(['1','1','?'])}
-    ${line(t('Before the reports · success','读报告前 · 成功概率'),p.prior+'%')}
-    ${line(t('Before the reports · shared source','读报告前 · 同源概率'),p.copy+'%')}
+    ${line(t('Prior success chance','读报告前 · 成功概率'),p.prior+'%')}
+    ${line(t('Prior chance of sharing','读报告前 · 同源概率'),p.copy+'%')}
     ${line(t('Accuracy in either outcome','判断成败的准确率'),p.accuracy+'%')}
     <p class="fine">${t('A shared reading is copied exactly. Otherwise the readings are independent given the outcome. Source type and project success start independent.',
        '同源时完全复制观测，异源时给定试验结果两次观测独立。最初来源类型与试验成败独立。')}</p></section>
@@ -77,7 +77,7 @@ function deskResult(){
       <section class="box"><small>${t('Your decision','你的选择')}</small>
       <h2>${label} · ${gap?t('Gap ','差额 ')+gbp(gap):t('Optimal','最优')}</h2>
       <p>${t('Of 100 comparable projects, expect 25 shared and 17 independent pairs of positive reports. Among those 42 pairs, 25 share a source.',
-      '每 100 个同类试验，预计有 25 个同源、17 个独立的两份都看好的案例。在这 42 个两份都看好的案例中，25 个同源。')}</p>
+      '每 100 个同类试验中，预计有 42 个会收到两份好消息。其中 25 个同源，17 个来自独立观测。')}</p>
       ${line(t('Chance of sharing','同源概率'),pilot.copy+'% → '+prob2(shared/n.mass))}
       ${line(t('Before checking · act now','核查前 · 直接行动'),gbp(n.send/n.mass))}
       ${line(t('Audit then choose · after fee','核查后决定 · 已扣费'),labMoney(Number((auditNet/n.mass).toFixed(2))))}
@@ -111,11 +111,14 @@ function takeStep(trip,k){
 function historyText(trip){
   return trip.steps.map(({k})=>labAction(k)+(typeof k==='number'?' · '+signalLabel(k,trip.seen[k]):'')).join(' → ');
 }
+function tripCash({done,model,id,n}){
+  const paid=model.budget-n.budget;
+  return (done==='hold'?0:model.worlds[id].safe?model.win:-model.loss)-paid;
+}
 function tripResult(trip){
   const {root,steps,model,id,n,done,params}=trip;
   const wrong=steps.find(({at,k})=>at.best!==score(k,at));
-  const paid=model.budget-n.budget;
-  const cash=(done==='hold'?0:model.worlds[id].safe?model.win:-model.loss)-paid;
+  const cash=tripCash(trip);
   const without=solve(reportModel({...params,audit:undefined}));
   return `<small>${t('Decisions on this path','本轮路径评分')}</small>
     <h2>${wrong?t('A better move was available','有一步可以更好'):t('Optimal throughout','全程最优')}</h2>
@@ -126,13 +129,13 @@ function tripResult(trip){
     ${line(t('Audit available','可核查来源'),labMoney(root.best/root.mass))}
     ${line(t('No audit available','无法核查来源'),labMoney(without.best/without.mass))}
     ${Object.keys(pilot).every(k=>params[k]===pilot[k])?`
-    ${line(t('A, then B if positive, audit on ++','A 看好才买 B，两份都看好才核查'),gbp(-model.cost[0]+root.choices[0].children.get('1').choices[1].score/root.mass))}
+    ${line(t('A → B if A+ → audit if B+','A 看好买 B，B 也看好才核查'),gbp(-model.cost[0]+root.choices[0].children.get('1').choices[1].score/root.mass))}
     ${line(t('Audit first','先核查来源'),gbp(root.choices[2].score/root.mass))}
     <p>${t('If A is positive, check its origin before paying for B. A copy cannot improve the odds. Buy B only for a separate reading, then act only if it is positive.',
       'A 看好时，先查来源。若 B 是复制件就放弃，若独立才买 B，且仅在 B 也看好时行动。')}</p>`:''}</div>
     <details><summary>${t('Inspect the full policy','查看完整策略')}</summary>
       ${line(t('First move','第一步'),labAction(root.pick))}${labPath(root)}</details>
-    <div class="actions">${srcButton('lab',t('Change assumptions & save →','更改假设与保存 →'),'primary')}
+    <div class="actions">${srcButton('lab',t('Edit & save →','更改假设与保存 →'),'primary')}
     ${srcButton('again',t('New draw','重新抽取'))}</div>`;
 }
 function tripView(){

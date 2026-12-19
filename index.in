@@ -81,6 +81,12 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
 .warning{background:#ffe6c6;color:#6a3514}.recap:focus-visible{outline:2px solid #186669}
 @media(max-width:850px){.challenge{grid-template-columns:1fr;gap:12px;margin-top:16px}
 .challenge .answerHead{padding:16px}.challenge .line{font-size:15px}.choice{padding:11px}}
+@media(max-width:520px){
+ .challenge .line,.workbench .line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 9px}
+ .challenge .line strong,.workbench .line strong{max-width:38vw;overflow-wrap:anywhere}
+ .workbench input[type=number],.workbench #title{font-size:16px}
+ .challenge .lenses button{min-height:44px;font-size:13px}
+}
 </style></head><body><main id="app"></main><script>
 /* ENGINE */
 /* LAB */

@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>ENOUGH. / Under the ice</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ed;color:#163238;font:16px/1.45 Arial,Helvetica,sans-serif}
+main{width:min(1160px,93%);margin:auto}button,select{font:inherit;color:inherit;cursor:pointer;background:none;border:none}
+button{font-weight:600;transition:background .17s}button:disabled{opacity:.55;cursor:default}
+button:focus-visible,summary:focus-visible{outline:3px solid #4470dc;outline-offset:3px}
+header,.row,nav,.bar,.money,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{height:79px;border-bottom:1px solid #c8cfcb}
+.logo{font:1000 30px/1 Arial;letter-spacing:-2px}.logo i{color:#df5426;font-style:normal}
+.tag,small,footer,.num{font:600 12px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+small,.tag{color:#4b686b}nav{background:#e2e6df;border-radius:30px;padding:4px;gap:0}
+nav button,.lang{font-size:14px;border-radius:25px;padding:8px 18px}
+.active{background:#17383b;color:white}.lang{border:1px solid #afbfb8}
+h1,h2,p,h3{margin:0}h1{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.045em;line-height:1.04;font-size:clamp(36px,4.8vw,65px);margin:8px 0 12px}
+:lang(zh) h1{font:700 clamp(30px,3.4vw,46px)/1.3 system-ui;letter-spacing:-.03em}
+.intro{margin:30px 0 22px}.intro p{font-size:17px;color:#415a5b;max-width:850px}
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:26px;align-items:start}
+.frame{position:relative;overflow:hidden;background:#0a2930;border-radius:16px;color:#ecfaf6}
+svg{width:100%;display:block}.frame .bar{padding:13px 20px 16px;gap:8px;flex-wrap:wrap;color:#a0c9cd}
+.frame b{font-size:23px;display:block;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:white}
+.frame small{font-size:11px;color:#aed1d3}.frame .loss{color:#ffab79}.frame .win{color:#90edc4}
+.box{border:1px solid #d9ddd4;border-radius:16px;background:#fffefa;padding:21px}
+.tag{color:#a93e19}.money b{font-size:24px;letter-spacing:-.04em}.track{background:#e6e9df;border-radius:4px;margin:8px 0 18px}
+.track div{height:5px;background:#27877b;border-radius:4px}
+.test{display:flex;text-align:left;align-items:center;gap:12px;padding:13px 12px;border:1px solid #d4dcd2;border-radius:10px;width:100%;margin:8px 0}
+.test:not(:disabled):hover,.lang:hover,.secondary:hover,nav button:not(.active):hover{background:#eaf1e9}
+.test span:nth-child(2){flex:1}.test em,em{display:block;font:400 14px/1.4 Arial;color:#506968;margin-top:2px}
+.num{display:grid;place-items:center;border-radius:50%;width:32px;height:32px;background:#e5eeea;color:#145852}
+.test.used{opacity:1;background:#edf6ed;border-color:#acc6b8}.test strong{font-size:15px;white-space:nowrap}
+.duo{display:flex;gap:10px;margin-top:14px}.duo>*{flex:1}
+.primary,.secondary{display:block;border-radius:9px;text-align:center;padding:13px 8px;font-size:16px}
+.primary{background:#db4b1e;color:white}.primary:hover{background:#b1360f}.secondary{border:1px solid #aabcb6}
+summary{cursor:pointer;font-size:14px;font-weight:bold}details{border-top:1px solid #d4dcd2;margin-top:16px;padding:14px 0 0}
+details p,.note{font-size:14px;color:#475e5e;margin:9px 0 0}h2{font-size:25px;line-height:1.2;letter-spacing:-.035em;margin:5px 0 10px}
+h3{font-size:18px;line-height:1.3;margin-top:6px}
+.line{margin:9px 0;display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:15px}
+.line strong{white-space:nowrap}.result{background:#e2ede7;padding:13px 16px;border-radius:10px;margin-top:12px}
+.result p{font-size:14px;margin-top:5px}.result b{color:#116158}.readout{margin-top:14px;padding:0 3px}
+footer{border-top:1px solid #ccd6ce;padding:17px 0;margin:30px 0;color:#536c6b;font-size:11px}
+button.plain{font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:3px}
+@media(max-width:850px){.grid{grid-template-columns:1fr;gap:14px}main{max-width:640px}.intro{margin:20px 0 14px}
+header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:6px 10px}.intro p{font-size:15px}
+.frame .bar{padding:10px 13px 12px}.frame b{font-size:20px}.frame small{font-size:10px}.box{padding:15px}
+.test{padding:10px 9px;gap:8px;font-size:15px}.num{font-size:11px;width:26px;height:26px}.money b{font-size:21px}
+.track{margin:6px 0 12px}.test em{font-size:13px}.test strong{font-size:14px}footer{flex-wrap:wrap}.readout{margin-top:9px}}
+@media(max-width:380px){.lang,nav button{padding:6px 7px}.logo{font-size:20px}.frame small{font-size:9px}}
+</style></head><body><main id="app"></main><script>
+/* ENGINE */
+/* INTERFACE */
+</script></body></html>

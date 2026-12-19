@@ -140,6 +140,23 @@ function verdict(){
     <div class="duo"><button class="secondary" data-go="reset">${t('Replay','再来一次')}</button>
     <button class="primary" data-go="next">${stage?t('First mission','回到第一关'):t('Next mission →','挑战第二关 →')}</button></div>`;
 }
+// After the reveal, reprice only the full survey and solve the original prior.
+function priceLab(fee){
+  const m=game.m;
+  const cost=m.cost.slice();
+  cost[cost.length-1]=fee;
+  const trial=solve({...m,cost});
+  let first=trial.choices.flatMap((c,i)=>c.score===trial.best?[name(i)]:[]);
+  if(trial.stop===trial.best)first.unshift(name(trial.send>0?'send':'hold'));
+  let extra='';
+  if(trial.pick===0){
+    const follow=trial.choices[0].children.get(stage?'1':'0').pick;
+    extra=line(stage?t('If A is open','若 A 畅通'):t('If echo says blocked','若声波报堵'),name(follow));
+  }
+  return line(t('Full survey price','全查报价'),gbp(fee))+
+         line(t('Optimal first move','最优第一步'),first.join(' / '))+extra+
+         line(t('Best expected net','最优期望净收益'),gbp(trial.best/trial.mass));
+}
 function lesson(){
   const {root:r,m}=game;
   const plan=stage?t('Buy A first. If blocked, stop and stay. If open, buy B and send only if both are open. Expected cost is £4,000 + ½ × £8,000 = £8,000.','先花 £4,000 查 A。堵就停，通才花 £8,000 查 B。仅当两处都通才出发。平均勘测成本 £8,000。'):
@@ -148,6 +165,10 @@ function lesson(){
   <p class="note">${stage?t('Even one known open gate leaves only a 50% chance of success. You need 60% to break even. Buying either bore alone never changes the decision to stay.','确认一处畅通后，另一处仍只有 50% 的畅通概率，低于 60% 的盈亏平衡点。所以仅查任一处都不会改变留守的最优决定。'):
   t('Perfect foresight adds at most £18,000 to the best immediate action. The £20,000 bore costs more than the truth is worth.','完全预知结果，比立即行动最多多赚 £18,000。钻孔收费 £20,000，比真相本身还贵。')}</p>
   <div class="result"><b>${t('Best plan at the start','开局最优方案')} · ${gbp(r.best/r.mass)}</b><p>${plan}</p></div>
+  <div class="lab"><h3>${t('When does certainty win?','真相降到多少钱值得买？')}</h3>
+  <p class="note">${t('Rewind to the start. Change the price of a perfect survey. Your score stays put.','回到开局试试另一份全查报价。原评分不变。')}</p>
+  <input type="range" min="0" max="${m.budget}" step="100" value="${m.budget}" id="fee" aria-label="${t('Full survey price','全查报价')}">
+  <div id="estimate" aria-live="polite">${priceLab(m.budget)}</div></div>
   <details><summary>${t('God mode · inspect the maths','上帝视角 · 查验计算')}</summary>
   ${line(t('Best immediate action','立即行动的最优期望值'),gbp(r.stop/r.mass))}
   ${line(t('Free perfect foresight','免费预知后的期望值'),gbp(r.good*m.win/r.mass))}
@@ -170,13 +191,14 @@ function drawUI(){
   <div class="intro"><div class="tag">${t('Decision lab / Expedition','决策实验室 / 极地探险')} 0${stage+1}</div>
   <h1>${headline}</h1><p>${done?t('Your choices are scored against the information available at the time.','我们只用选择当时已有的信息评价你的决定。'):desc}</p></div>
   <div class="grid"><div><div class="frame">${sectionArt()}<div class="bar">
-  ${[[t('Odds at decision','决策时成功率'),pct(n.good/n.mass),''],[t('Success','成功收益'),'+'+gbp(m.win),'win'],[t('Failure','失败损失'),gbp(-m.loss),'loss']].map(([l,v,c])=>`<div><small>${l}</small><b class="${c}">${v}</b></div>`).join('')}</div></div>
+  ${[[done?t('Odds at decision','决策时成功率'):t('Current odds','当前成功率'),pct(n.good/n.mass),''],[t('Success','成功收益'),'+'+gbp(m.win),'win'],[t('Failure','失败损失'),gbp(-m.loss),'loss']].map(([l,v,c])=>`<div><small>${l}</small><b class="${c}">${v}</b></div>`).join('')}</div></div>
   ${done?'<div class="note">'+[...game.log.map(e=>name(e.i)+' · '+reading(e.i,e.signal)),name(done)].join(' → ')+'</div>':''}
   <div class="desktopLesson"></div></div>
   <div class="box" aria-live="polite">${done?verdict():testPanel()}</div></div>
   ${done?lesson():''}
   <footer><span>${t('Fictional scenarios · Expected net value · GBP','虚构场景 · 按期望净收益评分 · 英镑')}</span><button class="plain" data-go="reset">${t('New draw ↻','重新抽取 ↻')}</button></footer>`;
   if(done&&innerWidth>850) $('.desktopLesson').append($('.readout'));
+  if(done)$('#fee').oninput=e=>$('#estimate').innerHTML=priceLab(Number(e.target.value));
   if(!done)$('details').ontoggle=e=>memoOpen=e.target.open;
 }
 $('#app').addEventListener('click',e=>{

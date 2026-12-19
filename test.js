@@ -57,3 +57,21 @@ for(let j=0;j<1000;j++){
 }
 assert.equal(require('./build'),fs.readFileSync('ENOUGH.html','utf8'));
 console.log('PASS · two missions, limits, invalid inputs, 1,000 policy comparisons, build parity');
+// Price the available plans by hand. The first mission can also buy
+// the full survey only after a negative echo (38 of 100 outcomes).
+for (const m of [ice,rift]) {
+  for (let fee=0;fee<=m.budget;fee+=100) {
+    const cost=m.cost.slice();
+    cost[cost.length-1]=fee;
+    const n=solve({...m,cost});
+    if (m===ice) {
+      assert.equal(n.best, Math.max(2800000-100*fee,2040000-38*fee,1480000));
+      assert.equal(n.pick,fee<=12200?1:0);
+      if(n.pick===0)assert.equal(n.choices[0].children.get('0').pick,fee<=14700?1:'hold');
+    } else {
+      assert.equal(n.best, 4*Math.max(25000-fee,17000));
+      assert.equal(n.pick,fee<8000?2:0);
+    }
+  }
+}
+console.log('PASS · 362 price points across both slider ranges');

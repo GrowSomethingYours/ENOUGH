@@ -55,7 +55,7 @@ for(let j=0;j<1000;j++){
   assert.equal(solve({...m,worlds:m.worlds.slice().reverse()}).best,actual.best);
   assert.ok(solve({...m,budget:m.budget+1}).best>=actual.best);
 }
-assert.equal(require('./build'),fs.readFileSync('ENOUGH.html','utf8'));
+assert.equal(require('./build'),fs.readFileSync(require('node:path').join(__dirname,'ENOUGH.html'),'utf8'));
 console.log('PASS · two missions, limits, invalid inputs, 1,000 policy comparisons, build parity');
 // Price the available plans by hand. The first mission can also buy
 // the full survey only after a negative echo (38 of 100 outcomes).

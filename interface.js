@@ -61,7 +61,7 @@ function sectionArt(){
     shapes+='<g transform="translate('+x+' 0)">';
     if(!v)shapes+='<rect x="-48" y="148" width="96" height="119" rx="8" fill="#143746"/><rect x="-48" y="148" width="96" height="119" rx="8" fill="url(#fog)" stroke="#acc8cb" stroke-dasharray="4 5"/>';
     if(v==='0')shapes+='<path fill="#285566" stroke="#94c4c9" d="M-45 175L-12 148 33 169 45 217 33 250 -7 260 -41 245 -33 218Z"/>';
-    shapes+='<circle cy="210" r="18" fill="'+color+'"/><text y="217" font-size="22" fill="#113740">'+(!v?'?':v==='0'?'✓':'×')+'</text><path d="M0 270v17" stroke="'+color+'"/><text y="310" fill="'+color+'" font-size="19">'+(i?'B':'A')+' · '+label+'</text></g>';
+    shapes+='<circle cy="210" r="18" fill="'+color+'"/><text y="217" font-size="22" fill="#113740">'+(!v?'?':v==='1'?'✓':'×')+'</text><path d="M0 270v17" stroke="'+color+'"/><text y="310" fill="'+color+'" font-size="19">'+(i?'B':'A')+' · '+label+'</text></g>';
   });
   return `<svg viewBox="0 0 740 336" role="img" aria-label="${t('Cross section of the route','冰下通道剖面')}" xmlns="http://www.w3.org/2000/svg">
   <defs>

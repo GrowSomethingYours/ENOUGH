@@ -32,7 +32,7 @@ function solve(m) {
     const send=good*m.win-(mass-good)*m.loss;
     const stop=Math.max(0,send);
     const n={ids,mask,budget,mass,good,send,stop,cap:good*m.win-stop,
-             choices:[], best:stop, pick:send>0?'send':'hold'};
+             choices:Array(m.cost.length).fill(null), best:stop, pick:send>0?'send':'hold'};
     memo.set(key,n);
     m.cost.forEach((fee,i)=>{
       if ((mask & (1<<i)) || fee>budget) return;

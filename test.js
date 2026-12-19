@@ -82,7 +82,6 @@ const paid=solve({...maxcase,cost:[1,2,3,4,5,6]});
 assert.equal(paid.pick,5);
 assert.equal(paid.best,3200000000000-6*paid.mass);
 assert.equal(require('./build'),fs.readFileSync(require('node:path').join(__dirname,'ENOUGH.html'),'utf8'));
-console.log('PASS · two missions, limits, invalid inputs, 1,600 policy comparisons, build parity');
 // Price the available plans by hand. The first mission can also buy
 // the full survey only after a negative echo (38 of 100 outcomes).
 for (const m of [ice,rift]) {
@@ -100,14 +99,13 @@ for (const m of [ice,rift]) {
     }
   }
 }
-console.log('PASS · 362 price points across both slider ranges');
 
 // Execute the actual renderer against a tiny DOM adapter. This checks the
 // generated markup offline. browser_test.py separately checks a real browser.
 const vm=require('node:vm');
 const elements=new Map();
 function select(key){
-  if(!elements.has(key))elements.set(key,{addEventListener(){}});
+  if(!elements.has(key))elements.set(key,{addEventListener(){},querySelector:select});
   return elements.get(key);
 }
 const context=vm.createContext({
@@ -149,4 +147,40 @@ assert.match(run('verdict()'),/£22,800/);
 run("start(1);act('hold')");
 assert.match(run('lesson()'),/Expected fees £8,000/);
 assert.match(run('lesson()'),/£17,000/);
+// An unaffordable test keeps its index, including after other purchases.
+const sparseCase={win:100,loss:100,budget:5,cost:[99,1],worlds:[
+  {weight:1,safe:true,signals:['x','y']},
+  {weight:1,safe:false,signals:['x','z']}
+]};
+const limited=solve(sparseCase);
+assert.deepEqual(Object.keys(limited.choices),['0','1']);
+assert.deepEqual([limited.best,limited.pick,limited.choices[0]],[98,1,null]);
+assert.equal(limited.best/limited.mass,49);
+for(const child of limited.choices[1].children.values()){
+  assert.deepEqual(child.choices,[null,null]);
+}
+assert.deepEqual(solve({...sparseCase,budget:0}).choices,[null,null]);
+const customCases=[
+  [0,[4000,13200],20000,40000,60000,0,15384],
+  [0,[99,1],5,100,100,1,69],
+  [0,[99,1],0,0,0,'hold',0],
+  [0,[99,0],0,100,100,1,70],
+  [1,[8000,4000,16000],16000,100000,150000,1,17000],
+  [1,[1,1,20000],20000,300000,100000,0,74998.5],
+  [1,[0,0,0],0,0,0,'hold',0]
+];
+for(const [s,cost,budget,win,loss,pick,net] of customCases){
+  const params=JSON.stringify({cost,budget,win,loss});
+  run(`start(${s},undefined,0,${params});drawUI()`);
+  assert.equal(run('game.root.pick'),pick);
+  assert.equal(run('game.root.best/game.root.mass'),net);
+  assert.doesNotMatch(select('#app').innerHTML,/NaN|undefined|Infinity/);
+  run("act('hold')");
+  assert.doesNotMatch(select('#app').innerHTML,/NaN|undefined|Infinity/);
+}
+assert.match(run('priceLab(0)'),/Stay at base \/ Send probe/);
+
+console.log('PASS · two missions, limits, invalid inputs, 1,600 policy comparisons, build parity');
+console.log('PASS · 362 price points across both slider ranges');
 console.log('PASS · '+reveals+' rendered survey paths, repriced strategy and fee breakdown');
+console.log('PASS · dense choices and custom payoffs, budgets, zero fees and ties');

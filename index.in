@@ -47,7 +47,19 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
 .test{padding:10px 9px;gap:8px;font-size:15px}.num{font-size:11px;width:26px;height:26px}.money b{font-size:21px}
 .track{margin:6px 0 12px}.test em{font-size:13px}.test strong{font-size:14px}footer{flex-wrap:wrap}.readout{margin-top:9px}}
 @media(max-width:380px){.lang,nav button{padding:6px 7px}.logo{font-size:20px}.frame small{font-size:9px}}
-.lab{padding:12px 0}.lab input{width:100%;height:25px;accent-color:#217464;cursor:pointer}.lab .line strong{white-space:normal;text-align:right}</style></head><body><main id="app"></main><script>
+.lab{padding:12px 0}.lab input{width:100%;height:25px;accent-color:#217464;cursor:pointer}.lab .line strong{white-space:normal;text-align:right}
+.intro{margin-bottom:10px}.goal{font-size:15px;color:#16675e;font-weight:bold}
+.tune{margin:13px 0 18px;border:1px solid #c4d2ca;border-radius:12px;padding:0 16px;background:#edf1e9}
+.tune summary{padding:12px 0;color:#145852}.tune summary span{margin-left:10px;font-weight:400;color:#465f60}
+.tune form{border-top:1px solid #c4d2ca;padding:2px 0 14px}.inputs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:14px 0}
+.inputs label{font-size:14px;font-weight:bold;display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+.inputs input{min-width:0;background:#fffefa;color:#17383b;font:16px/1.25 ui-monospace,monospace;padding:9px 6px;border:1px solid #8da9a1;border-radius:7px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.actions .primary{padding:9px 18px}
+.follow{padding-left:13px;border-left:2px solid #7db3a3}.line strong{white-space:normal;text-align:right}
+.grid>*{min-width:0}.test span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+@media(max-width:1000px){.inputs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.inputs{grid-template-columns:repeat(2,minmax(0,1fr))}.goal,.tune summary{font-size:14px}.tune summary span{display:block;margin:2px 0 0 14px}.tune{padding:0 10px}.test strong{font-size:13px}.actions{gap:8px}.frame b{font-size:17px}.line{font-size:14px}}
+</style></head><body><main id="app"></main><script>
 /* ENGINE */
 /* INTERFACE */
 </script></body></html>

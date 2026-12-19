@@ -46,6 +46,32 @@ with sync_playwright() as pw:
                         click('flip')
                         check(w)
                     count+=1
+        # A blocked echo can be wrong. Keep the real draw even when the user
+        # moves the slider while viewing a counterfactual illustration.
+        page.evaluate('Math.random=()=>0.60')
+        click('reset')
+        click('0')
+        assert page.locator('[data-go="1"]').is_disabled()
+        click('hold')
+        click('flip')
+        page.locator('#fee').fill('13200')
+        assert '15,384' in page.locator('#estimate').inner_text()
+        click('lang')
+        click('lang')
+        assert page.locator('#fee').input_value()=='13200'
+        page.evaluate('Math.random=()=>0.90')
+        click('practice')
+        assert page.evaluate('game.practice && game.real===1')
+        click('0')
+        assert page.locator('[data-go="1"]').is_enabled()
+        click('1')
+        check('1')
+        click('send')
+        assert '22,800' in page.locator('.box').inner_text()
+        assert '9,016' in page.locator('.readout').inner_text()
+        assert page.locator('[data-go=flip]').count()==0
+        click('reset')
+        assert page.evaluate('!game.practice && game.real===3 && game.m.cost[1]===20000')
         print(lang,width,count,'survey paths passed')
         assert not errors,errors
         page.close()

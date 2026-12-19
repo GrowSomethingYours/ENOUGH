@@ -4,13 +4,36 @@ let zh=navigator.language.startsWith('zh'),stage=0, game, memoOpen=false;
 const t=(en,cn)=>zh?cn:en;
 const gbp=n=> (n<0?'−':'')+'£'+Math.abs(n).toLocaleString('en-GB',{maximumFractionDigits:2});
 const pct=n=>Number((n*100).toFixed(1))+'%';
-function start(i){
+function start(i,price,repeat){
   stage=i;
-  const m=missions()[i],root=solve(m);
-  let draw=Math.random()*root.mass;
-  const real=m.worlds.findIndex(w=>(draw-=w.weight)<0);
-  game={m,root,n:root,real,shown:real,log:[],done:null};
+  const m=missions()[i];
+  if(price!=null)m.cost[m.cost.length-1]=price;
+  const root=solve(m);
+  let real=repeat;
+  if(real==null){
+    let draw=Math.random()*root.mass;
+    real=m.worlds.findIndex(w=>(draw-=w.weight)<0);
+  }
+  game={m,root,n:root,real,shown:real,log:[],done:null,
+        practice:repeat!=null,quote:m.cost.at(-1)};
   memoOpen=false;
+}
+function echoAccuracy(){
+  const {root:r}=game;
+  const yes=r.choices[0].children.get('1'), no=r.choices[0].children.get('0');
+  const hit=pct(yes.good/r.good), reject=pct((no.mass-no.good)/(r.mass-r.good));
+  return t('Correct when open / blocked','通畅时 / 封堵时报对的概率')+' · '+hit+' / '+reject;
+}
+function oddsText(){
+  const {root:r}=game;
+  const pair=n=>n.good+'/'+n.mass;
+  if(stage){
+    const chance=i=>pct(r.choices[i].children.get('1').mass/r.mass);
+    return t('Independent gates. Chance of opening','两处通道独立。畅通概率')+
+      ' · A '+chance(0)+' · B '+chance(1);
+  }
+  return t('Open routes by echo reading','不同声波结果下通道畅通的概率')+' · '+
+    [...r.choices[0].children].map(([v,n])=>gate(v)+' '+pair(n)).join(' · ');
 }
 function tests(){
   return stage ? [
@@ -18,7 +41,7 @@ function tests(){
     ['B',t('East bore','东侧探孔'),t('Reveals gate B exactly.','准确揭示 B 的状态。')],
     ['AB',t('Full survey','联合勘测'),t('Reveals both gates at once.','一次查清两处通道。')]
   ]:[
-    ['S',t('Echo sounder','声波探测'),t('80% correct for either gate state.','通或堵，分别有 80% 机会报对。')],
+    ['S',t('Echo sounder','声波探测'),echoAccuracy()],
     ['X',t('Ice bore','钻孔确认'),t('Reveals the gate with certainty.','准确揭示通道状态。')]
   ];
 }
@@ -103,8 +126,7 @@ function testPanel(){
   <button class="secondary" data-go="hold">${name('hold')}</button></div>
   <p class="note">${t('Stay for £0 before fees. Every survey you buy is paid for either way.','留在基地的行动收益为 £0。勘测费一经支出，任何结局都要扣除。')}</p>
   <details ${memoOpen?'open':''}><summary>${t('How are the odds updated?','概率怎么算？')}</summary>
-  <p>${stage?t('Each gate independently starts with a 50% chance of opening. The four possible worlds are equally likely. Each bore reveals just its own gate.','两处各有 50% 的畅通概率，彼此独立。四种世界等可能，单孔只揭示一处。'):
-  t('In 100 weighted cases, 70 routes are open. Echo reports open for 56 open routes and 6 blocked ones. If it says open, the chance is 56/62. If blocked, it is 14/38.','100 份权重中有 70 份畅通。声波报通时有 56 份真通、6 份误报。报通后畅通概率为 56/62，报堵后为 14/38。')}</p>
+  <p>${oddsText()}</p>
   <p>${t('Your objective is highest expected net value over many expeditions. The hidden route and sensor readings are drawn together before play.','目标是让多次探险的平均净收益最高。开局即抽定隐藏世界及全部信号。')}</p></details>`;
 }
 function line(label,v){
@@ -117,7 +139,7 @@ function verdict(){
   const {n,root,m,real,shown,log,done}=game;
   const w=m.worlds[shown], fee=m.budget-n.budget;
   const cash=(done==='hold'?0:w.safe?m.win:-m.loss)-fee;
-  const finalGood=score(done,n)===n.stop;
+  const gap=(n.stop-score(done,n))/n.mass;
   const history=[...log.map(e=>[e.n,e.i]),[n,done]];
   const wrong=history.find(([at,a])=>at.best!==score(a,at));
   const alt=n.ids.find(i=>m.worlds[i].safe!==w.safe);
@@ -125,19 +147,19 @@ function verdict(){
   const remark=wrong?t('At the first avoidable loss, the best next step was ','第一次可以改善选择时，最佳下一步是')+name(wrong[0].pick)+
     t('. Expected shortfall there: ','，当时的期望差额为 ')+gbp((wrong[0].best-score(wrong[1],wrong[0]))/wrong[0].mass)+'.':
     t('Every step maximised expected net value using only the clues you had.','按每一步当时掌握的信息，你的选择都使期望净收益最大。');
-  return `<div class="row"><small class="tag">${shown===real?t('Actual outcome','本轮结局'):t('Alternate outcome','另一种结局')}</small>
+  return `<div class="row"><small class="tag">${shown===real?(game.practice?t('Practice · same draw','练习 · 原抽样'):t('Actual outcome','本轮结局')):t('Illustration · no redraw','相容示例 · 未重新抽取')}</small>
     <small>${gbp(fee)} ${t('spent','已花费')}</small></div>
     <h2>${wrong?t('A better strategy existed','当时有更优策略'):t('Optimal decisions','决策最优')}</h2>
     <p>${remark}</p>
     ${line(t('Final action','最终行动'),name(done))}
-    ${line(t('Among final actions','仅比较出发与留守'),finalGood?t('Optimal','最优'):t('Suboptimal','有更优选择'))}
+    ${line(t('Loss vs best immediate action','仅比较出发和留守的期望差额'),gbp(gap))}
     ${line(t('Expected net at commitment','决定当时的期望净收益'),gbp(expected))}
-    ${line(t('Realised net','这次的实际净收益'),gbp(cash))}
+    ${line(shown===real?t('Net in this draw','本轮净收益'):t('Net in this example','示例净收益'),gbp(cash))}
     <div class="result"><b>${w.safe?t('The route is open.','通道畅通。'):t('The route is blocked.','通道被堵。')}</b>
     <p>${alt==null?t('Your evidence already fixes the route outcome. No opposite world remains.','已知证据已确定通行结果，不存在相反结局。'):
     t('Keep every purchased reading and your decision. Only the hidden world changes.','保持已买线索和决策不变，只切换到另一种相容的世界。')}</p>
     ${alt==null?'':`<button class="plain" data-go="flip">${shown===real?t('See the opposite world ↗','换一个世界 ↗'):t('Return to actual world ↩','回到原世界 ↩')}</button>`}</div>
-    <div class="duo"><button class="secondary" data-go="reset">${t('Replay','再来一次')}</button>
+    <div class="duo"><button class="secondary" data-go="reset">${t('New draw','重新抽取')}</button>
     <button class="primary" data-go="next">${stage?t('First mission','回到第一关'):t('Next mission →','挑战第二关 →')}</button></div>`;
 }
 // After the reveal, reprice only the full survey and solve the original prior.
@@ -146,29 +168,48 @@ function priceLab(fee){
   const cost=m.cost.slice();
   cost[cost.length-1]=fee;
   const trial=solve({...m,cost});
-  let first=trial.choices.flatMap((c,i)=>c.score===trial.best?[name(i)]:[]);
+  const first=trial.choices.flatMap((c,i)=>c.score===trial.best?[name(i)]:[]);
   if(trial.stop===trial.best)first.unshift(name(trial.send>0?'send':'hold'));
-  let extra='';
-  if(trial.pick===0){
-    const follow=trial.choices[0].children.get(stage?'1':'0').pick;
-    extra=line(stage?t('If A is open','若 A 畅通'):t('If echo says blocked','若声波报堵'),name(follow));
-  }
   return line(t('Full survey price','全查报价'),gbp(fee))+
-         line(t('Optimal first move','最优第一步'),first.join(' / '))+extra+
+         line(t('Optimal first move','最优第一步'),first.join(' / '))+
+         branches(trial)+
          line(t('Best expected net','最优期望净收益'),gbp(trial.best/trial.mass));
+}
+// Show one optimal continuation. All tied first moves are listed above it.
+function branches(n){
+  const choice=n.choices[n.pick];
+  if(!choice)return '';
+  return [...choice.children].map(([signal,child])=>{
+    const tag=tests()[n.pick][0]+' · '+reading(n.pick,signal);
+    return line(tag+' ('+pct(child.mass/n.mass)+')','→ '+name(child.pick));
+  }).join('');
+}
+function expectedFees(n,m){
+  const choice=n.choices[n.pick];
+  if(!choice)return 0;
+  let sum=n.mass*m.cost[n.pick];
+  for(const child of choice.children.values())sum+=expectedFees(child,m);
+  return sum;
 }
 function lesson(){
   const {root:r,m}=game;
-  const plan=stage?t('Buy A first. If blocked, stop and stay. If open, buy B and send only if both are open. Expected cost is £4,000 + ½ × £8,000 = £8,000.','先花 £4,000 查 A。堵就停，通才花 £8,000 查 B。仅当两处都通才出发。平均勘测成本 £8,000。'):
-    t('Buy the echo. Send if it reports open and stay otherwise. Expected net is 56% × £40,000 − 6% × £60,000 − £4,000 = £14,800.','买声波探测，报通就出发，报堵就留守。期望净收益为 56% × £40,000 − 6% × £60,000 − £4,000 = £14,800。');
+  const avg=expectedFees(r,m)/r.mass;
+  const clue=r.choices[0].children.get('1');
+  const note=stage?
+    t(`After A opens, success is still only ${pct(clue.good/clue.mass)} likely. Break-even is ${pct(m.loss/(m.win+m.loss))}. Either bore alone leaves you at base.`,
+      `确认 A 畅通后，成功率仍只有 ${pct(clue.good/clue.mass)}，低于盈亏平衡点 ${pct(m.loss/(m.win+m.loss))}。只查任一处，仍应留守。`):
+    t(`Perfect knowledge adds ${gbp(r.cap/r.mass)} over acting now. The bore costs ${gbp(m.cost.at(-1))}. Also compare it with a cheaper first step.`,
+      `相比立刻行动，完全预知能多赚 ${gbp(r.cap/r.mass)}，钻孔报价 ${gbp(m.cost.at(-1))}。还要比较先做低成本探测的方案。`);
+  const plan=t('Start with ','第一步选')+name(r.pick)+' · '+
+    t('Expected fees ','平均勘测费 ')+gbp(avg);
   return `<div class="readout"><h3>${stage?t('Two clues worth £0 alone','两条单独价值为零的线索'):t('How much is certainty worth?','真相最多值多少钱？')}</h3>
-  <p class="note">${stage?t('Even one known open gate leaves only a 50% chance of success. You need 60% to break even. Buying either bore alone never changes the decision to stay.','确认一处畅通后，另一处仍只有 50% 的畅通概率，低于 60% 的盈亏平衡点。所以仅查任一处都不会改变留守的最优决定。'):
-  t('Perfect foresight adds at most £18,000 to the best immediate action. The £20,000 bore costs more than the truth is worth.','完全预知结果，比立即行动最多多赚 £18,000。钻孔收费 £20,000，比真相本身还贵。')}</p>
-  <div class="result"><b>${t('Best plan at the start','开局最优方案')} · ${gbp(r.best/r.mass)}</b><p>${plan}</p></div>
+  <p class="note">${note}</p>
+  <div class="result"><b>${t('Best opening plan · net','开局最优方案 · 期望净收益')} · ${gbp(r.best/r.mass)}</b><p>${plan}</p></div>
   <div class="lab"><h3>${t('When does certainty win?','真相降到多少钱值得买？')}</h3>
   <p class="note">${t('Rewind to the start. Change the price of a perfect survey. Your score stays put.','回到开局试试另一份全查报价。原评分不变。')}</p>
-  <input type="range" min="0" max="${m.budget}" step="100" value="${m.budget}" id="fee" aria-label="${t('Full survey price','全查报价')}">
-  <div id="estimate" aria-live="polite">${priceLab(m.budget)}</div></div>
+  <input type="range" min="0" max="${m.budget}" step="100" value="${game.quote}" id="fee" aria-label="${t('Full survey price','全查报价')}">
+  <div id="estimate" aria-live="polite">${priceLab(game.quote)}</div>
+  <button class="secondary" data-go="practice">${t('Try this price · same draw','按此报价重试 · 保留原抽样')}</button></div>
   <details><summary>${t('God mode · inspect the maths','上帝视角 · 查验计算')}</summary>
   ${line(t('Best immediate action','立即行动的最优期望值'),gbp(r.stop/r.mass))}
   ${line(t('Free perfect foresight','免费预知后的期望值'),gbp(r.good*m.win/r.mass))}
@@ -183,12 +224,13 @@ function drawUI(){
   document.documentElement.lang=zh?'zh':'en';
   const headline=done?t('Good decision or good luck?','好决策，还是好运气？'):
     stage?t('How much do you need to know?','你需要知道多少才够？'):t('What would you pay for certainty?','你愿意为确定性付多少钱？');
-  const desc=stage?t('Your probe must pass both ice gates. Each has an independent 50% chance of being open. One blockage ends the expedition.','探测器要穿过两处冰下通道。每处独立，有 50% 的概率畅通。任何一处封堵都会导致任务失败。'):
-    t('A probe must cross a hidden passage under the ice. It has a 70% chance of reaching the target. Will you pay to look first?','探测器需要穿越冰下暗道，有 70% 的概率抵达目标。你愿意先花钱看一眼吗？');
+  const prior=pct(game.root.good/game.root.mass);
+  const desc=stage?t('Your probe must pass both independent ice gates. One blockage ends the expedition.','探测器要穿过两处独立的冰下通道。任何一处封堵都会导致任务失败。'):
+    t(`The passage has a ${prior} chance of being open. Will you pay to look first?`,`冰下暗道有 ${prior} 的概率畅通。你愿意先花钱看一眼吗？`);
   $('#app').innerHTML=`<header><span class="logo">ENOUGH<i>.</i></span>
   <nav>${[t('01 / Ice','01 冰下'),t('02 / Rift','02 裂谷')].map((x,i)=>`<button data-go="m${i}" class="${stage===i?'active':''}" aria-pressed="${i===stage}">${x}</button>`).join('')}</nav>
   <button class="lang" data-go="lang">${zh?'EN':'中文'}</button></header>
-  <div class="intro"><div class="tag">${t('Decision lab / Expedition','决策实验室 / 极地探险')} 0${stage+1}</div>
+  <div class="intro"><div class="tag">${t('Decision lab / Expedition','决策实验室 / 极地探险')} 0${stage+1}${game.practice?t(' · Practice · original draw',' · 练习 · 沿用原抽样'):''}</div>
   <h1>${headline}</h1><p>${done?t('Your choices are scored against the information available at the time.','我们只用选择当时已有的信息评价你的决定。'):desc}</p></div>
   <div class="grid"><div><div class="frame">${sectionArt()}<div class="bar">
   ${[[done?t('Odds at decision','决策时成功率'):t('Current odds','当前成功率'),pct(n.good/n.mass),''],[t('Success','成功收益'),'+'+gbp(m.win),'win'],[t('Failure','失败损失'),gbp(-m.loss),'loss']].map(([l,v,c])=>`<div><small>${l}</small><b class="${c}">${v}</b></div>`).join('')}</div></div>
@@ -196,15 +238,19 @@ function drawUI(){
   <div class="desktopLesson"></div></div>
   <div class="box" aria-live="polite">${done?verdict():testPanel()}</div></div>
   ${done?lesson():''}
-  <footer><span>${t('Fictional scenarios · Expected net value · GBP','虚构场景 · 按期望净收益评分 · 英镑')}</span><button class="plain" data-go="reset">${t('New draw ↻','重新抽取 ↻')}</button></footer>`;
+  <footer><span>${t('Fictional scenarios · Expected net value · GBP','虚构场景 · 按期望净收益评分 · 英镑')}</span><button class="plain" data-go="reset">${t('Reset prices & redraw ↻','恢复原价并重新抽取 ↻')}</button></footer>`;
   if(done&&innerWidth>850) $('.desktopLesson').append($('.readout'));
-  if(done)$('#fee').oninput=e=>$('#estimate').innerHTML=priceLab(Number(e.target.value));
+  if(done)$('#fee').oninput=e=>{
+    game.quote=Number(e.target.value);
+    $('#estimate').innerHTML=priceLab(game.quote);
+  };
   if(!done)$('details').ontoggle=e=>memoOpen=e.target.open;
 }
 $('#app').addEventListener('click',e=>{
   const cmd=e.target.closest('[data-go]')?.dataset.go;
   if(!cmd)return;
   if(cmd==='lang')zh=!zh;
+  else if(cmd==='practice')start(stage,game.quote,game.real);
   else if(cmd==='reset')start(stage);
   else if(cmd==='next')start(1-stage);
   else if(cmd.startsWith('m')){if(stage===Number(cmd[1]))return;start(Number(cmd[1]));}

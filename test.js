@@ -30,33 +30,59 @@ for (const bad of [null,{}, {budget:NaN},{cost:[0.1,0]},{loss:-1},{win:Infinity}
   assert.throws(()=>solve(bad && Object.keys(bad).length?{...ice,...bad}:bad),/Invalid/);
 
 // Independent oracle. List complete policies, then play each on every world.
-// For two binary surveys the list is small even with redundant observations.
+// Enumerate a complete continuation for every signal, including unreachable
+// branches. Keep this oracle small: at most three binary or two ternary tests.
 function policies(available,cash,m) {
   const plans=[()=>0,w=>w.safe?m.win:-m.loss];
   for(const i of available){
     if(m.cost[i]>cash) continue;
     const rest=policies(available.filter(j=>j!==i),cash-m.cost[i],m);
-    for(const yes of rest) for(const no of rest)
-      plans.push(w=>(w.signals[i]==='1'?yes:no)(w)-m.cost[i]);
+    const keys=[...new Set(m.worlds.map(w=>w.signals[i]))];
+    const branch=new Map();
+    function assign(k){
+      if(k===keys.length){
+        const choices=new Map(branch);
+        plans.push(w=>choices.get(w.signals[i])(w)-m.cost[i]);
+        return;
+      }
+      for(const plan of rest){
+        branch.set(keys[k],plan);
+        assign(k+1);
+      }
+    }
+    assign(0);
   }
   return plans;
 }
 let seed=2407;
-function rnd(k){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%k;}
-for(let j=0;j<1000;j++){
-  const m={budget:rnd(50),win:rnd(100),loss:rnd(100),cost:[rnd(25),rnd(25)],
+function rnd(k){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  return Math.floor(seed/4294967296*k);
+}
+for(const [count,arity,runs] of [[2,2,1000],[3,2,300],[2,3,300]]){
+ for(let j=0;j<runs;j++){
+  const m={budget:rnd(50),win:rnd(100),loss:rnd(100),
+    cost:Array.from({length:count},()=>rnd(25)),
     worlds:Array.from({length:1+rnd(12)},()=>({weight:1+rnd(11),safe:rnd(53)<28,
-        signals:[String(rnd(19)%2),String(rnd(37)%2)]}))};
+        signals:Array.from({length:count},()=>['0','1','__proto__'][rnd(arity)])}))};
   const actual=solve(m);
-  const brute=Math.max(...policies([0,1],m.budget,m).map(p=>
-        m.worlds.reduce((sum,w)=>sum+p(w)*w.weight,0)));
-  assert.equal(actual.best,brute,'seeded model '+j);
+  let brute=0;
+  for(const plan of policies(m.cost.map((_,i)=>i),m.budget,m)){
+    const total=m.worlds.reduce((sum,w)=>sum+plan(w)*w.weight,0);
+    brute=Math.max(brute,total);
+  }
+  assert.equal(actual.best,brute,JSON.stringify(m));
   assert.ok(actual.best>=actual.stop&&actual.best<=actual.stop+actual.cap);
   assert.equal(solve({...m,worlds:m.worlds.slice().reverse()}).best,actual.best);
   assert.ok(solve({...m,budget:m.budget+1}).best>=actual.best);
+ }
 }
+// With a fee on every signal, only the final bit pays for itself.
+const paid=solve({...maxcase,cost:[1,2,3,4,5,6]});
+assert.equal(paid.pick,5);
+assert.equal(paid.best,3200000000000-6*paid.mass);
 assert.equal(require('./build'),fs.readFileSync(require('node:path').join(__dirname,'ENOUGH.html'),'utf8'));
-console.log('PASS · two missions, limits, invalid inputs, 1,000 policy comparisons, build parity');
+console.log('PASS · two missions, limits, invalid inputs, 1,600 policy comparisons, build parity');
 // Price the available plans by hand. The first mission can also buy
 // the full survey only after a negative echo (38 of 100 outcomes).
 for (const m of [ice,rift]) {
@@ -75,3 +101,52 @@ for (const m of [ice,rift]) {
   }
 }
 console.log('PASS · 362 price points across both slider ranges');
+
+// Execute the actual renderer against a tiny DOM adapter. This checks the
+// generated markup offline. browser_test.py separately checks a real browser.
+const vm=require('node:vm');
+const elements=new Map();
+function select(key){
+  if(!elements.has(key))elements.set(key,{addEventListener(){}});
+  return elements.get(key);
+}
+const context=vm.createContext({
+  navigator:{language:'en'},document:{documentElement:{},querySelector:select},innerWidth:390
+});
+const run=code=>vm.runInContext(code,context);
+run(fs.readFileSync(require.resolve('./engine'),'utf8'));
+run(fs.readFileSync(require.resolve('./interface'),'utf8'));
+let reveals=0;
+function checkGates(gates){
+  const svg=run('sectionArt()');
+  const labels=Array.from(svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g),m=>m[1]).slice(2);
+  const expected=[...gates].flatMap((v,i)=>[
+    {'0':'×','1':'✓','?':'?'}[v],
+    'AB'[i]+' · '+{'0':'Blocked','1':'Open','?':'Unknown'}[v]
+  ]);
+  assert.deepEqual(labels,expected);
+}
+for(const [stage,m] of [ice,rift].entries()){
+  for(const [id,w] of m.worlds.entries()){
+    for(const i of m.cost.keys()){
+      run(`start(${stage},undefined,${id});act(${i})`);
+      const visible=stage?[w.gates[0]+'?','?'+w.gates[1],w.gates][i]:i?w.gates:'?';
+      checkGates(visible);
+      run("act('send')");
+      checkGates(w.gates);
+      reveals++;
+    }
+  }
+}
+run("start(0,13200,1);act(0)");
+assert.equal(run('game.n.pick'),1);
+run("act(1);act('send')");
+assert.match(run('lesson()'),/£15,384/);
+assert.match(run('lesson()'),/£9,016/);
+assert.equal(run('game.n.budget'),2800);
+assert.match(run('verdict()'),/Optimal decisions/);
+assert.match(run('verdict()'),/£22,800/);
+run("start(1);act('hold')");
+assert.match(run('lesson()'),/Expected fees £8,000/);
+assert.match(run('lesson()'),/£17,000/);
+console.log('PASS · '+reveals+' rendered survey paths, repriced strategy and fee breakdown');

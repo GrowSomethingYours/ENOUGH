@@ -177,7 +177,7 @@ function verdict(){
     t('Keep every purchased reading and your decision. Only the hidden world changes.','保持已买线索和决策不变，只切换到另一种相容的世界。')}</p>
     ${alt==null?'':`<button class="plain" data-go="flip">${shown===real?t('See the opposite world ↗','换一个世界 ↗'):t('Return to actual world ↩','回到原世界 ↩')}</button>`}</div>
     <div class="duo"><button class="secondary" data-go="reset">${t('Reset & redraw','恢复默认并重抽')}</button>
-    <button class="primary" data-go="next">${stage?t('First mission','回到第一关'):t('Next mission →','挑战第二关 →')}</button></div>`;
+    <button class="primary" data-go="next">${stage?t('Your call →','试试自己的问题 →'):t('Next mission →','挑战第二关 →')}</button></div>`;
 }
 // After the reveal, reprice only the full survey and solve the original prior.
 function bestMoves(n){
@@ -295,17 +295,133 @@ function bindSettings(){
       ${branches(r)}</div>`;
   };
 }
+const demoTerms={prior:50,accuracy:80,copy:0,win:1000,loss:4000,budget:80,a:20,b:60};
+let terms={...demoTerms}, personalTitle='';
+function labView(){
+  const field=(id,label,max=10000000)=>`<label>${label}
+    <input required type="number" min="0" max="${max}" step="1" inputmode="numeric"
+      name="${id}" value="${terms[id]}"></label>`;
+  return `<div class="intro"><div class="tag">${t('03 / Your decision','03 / 你的决策')}</div>
+  <h1>${t('Two reports. How many sources?','两份报告，几个来源？')}</h1>
+  <p>${t('Try a decision of your own. You can act, walk away for £0, or pay for evidence. Maximise expected net value.',
+  '用自己的问题试一次。行动、放弃（收益为 £0），或付费调查。目标是让期望净收益最高。')}</p></div>
+  <div class="grid workbench"><form id="terms" class="box">
+    <label>${t('Your decision · optional, kept on this page','决策名称 · 可选，仅留在本页')}
+    <input id="title" type="text" maxlength="100" placeholder="${t('Should we launch a pilot?','要不要启动试点？')}"></label>
+    <div class="inputs">
+      ${field('prior',t('Success chance %','先验成功率 %'),100)}
+      ${field('win',t('Gain if right £','成功收益 £'))}
+      ${field('loss',t('Loss if wrong £','失败损失 £'))}
+      ${field('budget',t('Survey budget £','调查预算 £'))}
+      ${field('a',t('Report A £','报告 A 价格 £'))}
+      ${field('b',t('Report B £','报告 B 价格 £'))}
+      ${field('accuracy',t('Accuracy %','准确率 %'),100)}
+    </div>
+    <p class="note">${t('Both reports have the same accuracy for success and failure. Enter whole percentages and pounds. Fees come out of the survey budget.',
+     '两份报告的准确率相同，判断成功和失败的准确率也相同。百分数和金额均填整数。调查费受预算限制。')}</p>
+    <div class="dependency"><label for="copy">${t('Chance of a shared reading','共用同一次观测的概率')} <output id="share">${terms.copy}%</output></label>
+    <input id="copy" name="copy" type="range" min="0" max="100" value="${terms.copy}">
+    <div class="row"><small>${t('Independent','独立观测')}</small><small>${t('Exact copy','完全重复')}</small></div>
+    <p class="note">${t('Drag to change only the source relationship. Otherwise the reports are independent given the outcome.',
+      '拖动只改变来源关系。未共用观测时，给定真实结果，两份报告彼此独立。')}</p></div>
+    <button type="button" class="plain" id="example">${t('Restore example','恢复示例')}</button>
+  </form><div>
+    <div id="answer" aria-live="polite"></div>
+    <button class="secondary" id="save">${t('Save decision record ↓','保存决策记录 ↓')}</button>
+    <p class="note">${t('Uses the assumptions you enter. Risk preferences, delays and uncertain input estimates are outside this model.',
+     '结论取决于你填入的假设。模型未纳入风险偏好、等待成本或输入估计本身的不确定性。')}</p>
+  </div></div>`;
+}
+function labAction(k){
+  if(typeof k==='number')return t('Buy report ','购买报告 ')+(k?'B':'A');
+  return k==='send'?t('Act','行动'):t('Walk away','放弃');
+}
+function labPath(n){
+  const choice=n.choices[n.pick];
+  if(!choice)return '';
+  const key=n.pick?'B':'A';
+  return [...choice.children].map(([v,child])=>{
+    const label=key+(v==='1'?t(' positive',' 看好'):t(' negative',' 不看好'));
+    return '<div class="follow">'+line(label+' · '+t('success ','成功率 ')+pct(child.good/child.mass),labAction(child.pick))+labPath(child)+'</div>';
+  }).join('');
+}
+function labResult(params){
+  const model=reportModel(params),r=solve(model);
+  const positives=model.worlds.filter(w=>w.signals.every(v=>v==='1'));
+  const mass=positives.reduce((sum,w)=>sum+w.weight,0);
+  const good=positives.reduce((sum,w)=>sum+(w.safe?w.weight:0),0);
+  const agreement=mass?pct(good/mass):t('Impossible','不会发生');
+  const buy=buyingRanges(params,solve).filter(v=>v.buy);
+  const ranges=buy.map(v=>v.start===v.end?v.start+'%':v.start+'–'+v.end+'%').join(' / ');
+  const gain=(r.best-r.stop)/r.mass;
+  const money=n=>n>0&&n<0.005?'&lt; £0.01':gbp(n);
+  const tie=[0,r.send,...r.choices.filter(Boolean).map(c=>c.score)].filter(s=>s===r.best).length>1;
+  return `<section class="answerHead"><small>${t('Best first move','最优第一步')}</small>
+    <h2>${labAction(r.pick)}${tie?t(' · tied',' · 并列'):''}</h2>
+    ${line(t('Success if both report positive','两份都看好时的成功率'),agreement)}
+    ${line(t('Best expected net','最优期望净收益'),gbp(r.best/r.mass))}
+    ${line(t('Gain over deciding now','比立即决定多赚的期望值'),money(gain))}</section>
+    <div class="result"><b>${t('When is evidence worth buying?','什么情况下值得花钱调查？')}</b>
+    <p>${buy.length?t(`Buying first strictly improves the decision at shared-reading probabilities of ${ranges}.`,
+       `共用观测概率为 ${ranges} 时，先调查的期望净收益严格高于立即决定。`):
+       t('At every setting, deciding now is at least as good.','所有设置下，立即决定的期望净收益都不低于先调查。')}</p>
+    <p>${t('All 101 whole percentages checked. Other inputs held fixed.','已逐一验算 101 个整数百分比，其他输入保持不变。')}</p></div>
+    <div class="comparison"><h3>${t('Compare first moves','比较第一步')}</h3>
+    <p class="note">${t('Expected net with optimal follow-up. Each fee is charged only when incurred.','按后续最优选择计算期望净收益，仅扣实际发生的费用。')}</p>
+    ${line(labAction('send'),gbp(r.send/r.mass))}${line(labAction('hold'),gbp(0))}
+    ${r.choices.map((c,i)=>line(labAction(i),c?gbp(c.score/r.mass):t('Over budget','超预算'))).join('')}
+    ${typeof r.pick==='number'?'<h3>'+t('If you follow this plan','按此方案继续')+'</h3>'+labPath(r):''}</div>`;
+}
+function bindLab(){
+  const form=$('#terms');
+  $('#title').value=personalTitle;
+  function update(){
+    personalTitle=$('#title').value;
+    $('#share').textContent=$('#copy').value+'%';
+    const valid=form.checkValidity();
+    $('#save').disabled=!valid;
+    if(!valid){
+      $('#answer').textContent=t('Check the highlighted amounts. Use whole pounds from 0 to 10,000,000 and percentages from 0 to 100.',
+        '请检查标出的输入框。英镑填 0 至 10,000,000 的整数，百分比填 0 至 100 的整数。');
+      return;
+    }
+    for(const k of Object.keys(terms))terms[k]=form.elements.namedItem(k).valueAsNumber;
+    $('#answer').innerHTML=labResult(terms);
+  }
+  form.onsubmit=e=>e.preventDefault();
+  form.oninput=update;
+  $('#example').onclick=()=>{terms={...demoTerms};personalTitle='';drawUI();};
+  $('#save').onclick=()=>{
+    const rows=Object.keys(terms).map(k=>k+' = '+terms[k]);
+    const assumptions=t('GBP, whole percentages. Shared observation with probability copy%, otherwise conditionally independent. Equal symmetric accuracy. Maximise expected net. Display rounded to pennies.',
+      '金额单位为英镑，概率为百分数。copy 为共用观测的概率，其余情况按给定真实结果后相互独立处理。两报告正确率相同且对称。目标为最高期望净收益，显示值保留至便士。');
+    const body=['ENOUGH. / '+personalTitle,assumptions,...rows,'',$('#answer').innerText].join('\n');
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([body],{type:'text/plain;charset=utf-8'}));
+    link.download='ENOUGH-decision.txt';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  };
+  update();
+}
+
 function drawUI(){
-  const {n,done,m}=game;
   document.documentElement.lang=zh?'zh':'en';
+  const header=`<header><span class="logo">ENOUGH<i>.</i></span>
+  <nav>${[t('01 / Ice','01 冰下'),t('02 / Rift','02 裂谷'),t('03 / Your call','03 自定义')].map((x,i)=>`<button data-go="m${i}" class="${stage===i?'active':''}" aria-pressed="${i===stage}">${x}</button>`).join('')}</nav>
+  <button class="lang" data-go="lang">${zh?'EN':'中文'}</button></header>`;
+  if(stage===2){
+    $('#app').innerHTML=header+labView();
+    bindLab();
+    return;
+  }
+  const {n,done,m}=game;
   const headline=done?t('Good decision or good luck?','好决策，还是好运气？'):
     stage?t('How much do you need to know?','你需要知道多少才够？'):t('What would you pay for certainty?','你愿意为确定性付多少钱？');
   const prior=pct(game.root.good/game.root.mass);
   const desc=stage?t('Your probe must pass both independent ice gates. One blockage ends the expedition.','探测器要穿过两处独立的冰下通道。任何一处封堵都会导致任务失败。'):
     t(`The passage has a ${prior} chance of being open. Will you pay to look first?`,`冰下暗道有 ${prior} 的概率畅通。你愿意先花钱看一眼吗？`);
-  $('#app').innerHTML=`<header><span class="logo">ENOUGH<i>.</i></span>
-  <nav>${[t('01 / Ice','01 冰下'),t('02 / Rift','02 裂谷')].map((x,i)=>`<button data-go="m${i}" class="${stage===i?'active':''}" aria-pressed="${i===stage}">${x}</button>`).join('')}</nav>
-  <button class="lang" data-go="lang">${zh?'EN':'中文'}</button></header>
+  $('#app').innerHTML=header+`
   <div class="intro"><div class="tag">${t('Decision lab / Expedition','决策实验室 / 极地探险')} 0${stage+1}${game.practice?t(' · Practice · original draw',' · 练习 · 沿用原抽样'):game.custom?t(' · Custom',' · 自定参数'):''}</div>
   <h1>${headline}</h1><p>${done?t('Your choices are scored against the information available at the time.','我们只用选择当时已有的信息评价你的决定。'):desc}</p></div>
   <div class="goal">${t('Goal · Maximise average net earnings over repeated trips, after survey fees.','评分目标 · 让多次探险扣除勘测费后的平均净收益最高。')}</div>
@@ -331,8 +447,9 @@ $('#app').addEventListener('click',e=>{
   if(cmd==='lang')zh=!zh;
   else if(cmd==='practice')start(stage,game.quote,game.real,game.m);
   else if(cmd==='reset')start(stage);
-  else if(cmd==='next')start(1-stage);
-  else if(cmd.startsWith('m')){if(stage===Number(cmd[1]))return;start(Number(cmd[1]));}
+  else if(cmd==='next'){if(stage===1)stage=2;else start(1);}
+  else if(cmd.startsWith('m')){if(stage===Number(cmd[1]))return;
+    if(cmd==='m2')stage=2;else start(Number(cmd[1]));}
   else if(cmd==='flip'){
     const g=game;
     g.shown=g.shown===g.real?g.n.ids.find(i=>g.m.worlds[i].safe!==g.m.worlds[g.real].safe):g.real;

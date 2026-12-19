@@ -24,7 +24,7 @@ assert.equal(solve(maxcase).best,3200000000000);
 for (const bad of [null,{}, {budget:NaN},{cost:[0.1,0]},{loss:-1},{win:Infinity},{win:10000001},
  {worlds:[]},{worlds:[null]},{cost:Array(7).fill(0)},{cost:Array(2)},
  {worlds:Array(65).fill(ice.worlds[0])},...[
- {safe:1},{weight:0},{weight:10001},{weight:'1'},{signals:['a']},{signals:['','']},
+ {safe:1},{weight:0},{weight:100000001},{weight:'1'},{signals:['a']},{signals:['','']},
  {signals:['x',null]},{signals:['a','a'.repeat(33)]}
  ].map(p=>({worlds:[{...ice.worlds[0],...p}]}))])
   assert.throws(()=>solve(bad && Object.keys(bad).length?{...ice,...bad}:bad),/Invalid/);
@@ -113,6 +113,7 @@ const context=vm.createContext({
 });
 const run=code=>vm.runInContext(code,context);
 run(fs.readFileSync(require.resolve('./engine'),'utf8'));
+run(fs.readFileSync(require.resolve('./lab'),'utf8'));
 run(fs.readFileSync(require.resolve('./interface'),'utf8'));
 let reveals=0;
 function checkGates(gates){
@@ -180,7 +181,44 @@ for(const [s,cost,budget,win,loss,pick,net] of customCases){
 }
 assert.match(run('priceLab(0)'),/Stay at base \/ Send probe/);
 
+// Equal marginal accuracy, different sources. In the example only two
+// positive reports justify acting strictly. Their gross gain is £240*(1-q).
+// A costs £20, and B costs £60 on the half of draws where A is positive.
+const {reportModel,buyingRanges}=require('./lab');
+const example={win:1000,loss:4000,budget:80,a:20,b:60,prior:50,accuracy:80,copy:0};
+assert.deepEqual(buyingRanges(example,solve),[
+  {start:0,end:79,buy:true},{start:80,end:100,buy:false}
+]);
+for(let copy=0;copy<=100;copy++){
+  const m=reportModel({...example,copy}),r=solve(m);
+  assert.equal(r.mass,100000000);
+  assert.equal(r.best,Math.max(0,19000000000-240000000*copy));
+  assert.equal(r.pick,copy<80?0:'hold');
+  assert.equal(r.choices[0].children.get('1').good,40000000);
+  assert.equal(r.choices[1].children.get('1').mass,50000000);
+  if(copy===100)assert.ok(m.worlds.every(w=>w.signals[0]===w.signals[1]));
+}
+for(let j=0;j<250;j++){
+  const params={...example,prior:rnd(101),accuracy:rnd(101),copy:rnd(101),
+    win:rnd(10000001),loss:rnd(10000001),budget:rnd(111),a:rnd(75),b:rnd(75)};
+  const m=reportModel(params),r=solve(m);
+  assert.equal(r.good,params.prior*1000000);
+  for(const i of [0,1]){
+    const correct=m.worlds.filter(w=>(w.signals[i]==='1')===w.safe);
+    assert.equal(correct.reduce((acc,w)=>acc+w.weight,0),1000000*params.accuracy);
+  }
+  const values=policies([0,1],m.budget,m).map(f=>m.worlds.reduce((v,w)=>v+w.weight*f(w),0));
+  assert.equal(r.best,Math.max(...values));
+}
+for(const prior of [0,100])for(const accuracy of [0,100])for(const copy of [0,100]){
+  const r=solve(reportModel({...example,prior,accuracy,copy,win:10000000,loss:10000000}));
+  assert.equal(r.best,prior?1000000000000000:0);
+}
+for(const prior of [-1,0.1,101,NaN])assert.throws(()=>reportModel({...example,prior}),/percentage/);
+assert.throws(()=>solve({...ice,worlds:[{...ice.worlds[0],weight:100000000},ice.worlds[1]]}),/Invalid/);
+
 console.log('PASS · two missions, limits, invalid inputs, 1,600 policy comparisons, build parity');
 console.log('PASS · 362 price points across both slider ranges');
 console.log('PASS · '+reveals+' rendered survey paths, repriced strategy and fee breakdown');
 console.log('PASS · dense choices and custom payoffs, budgets, zero fees and ties');
+console.log('PASS · 101 source settings, 250 report policy comparisons, extremes and invalid models');

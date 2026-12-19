@@ -9,8 +9,9 @@ function check(m) {
   if (!m || !validArray(m.cost,6) || !m.cost.every(amount) ||
       ![m.win,m.loss,m.budget].every(amount) || !validArray(m.worlds,64) || !m.worlds.length)
     throw new Error('Invalid finite model');
+  let total=0;
   for (const w of m.worlds) {
-    if (!Number.isInteger(w.weight) || w.weight < 1 || w.weight > 10000 ||
+    if (!Number.isInteger(w.weight) || w.weight < 1 || (total+=w.weight) > 100000000 ||
         typeof w.safe !== 'boolean' || !validArray(w.signals,6) ||
         w.signals.length !== m.cost.length ||
         w.signals.some(s => typeof s !== 'string' || !s || s.length > 32))

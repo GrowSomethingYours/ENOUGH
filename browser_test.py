@@ -139,7 +139,37 @@ with sync_playwright() as pw:
         assert page.evaluate('game.root.choices[0].oneGain>0')
         assert '£0' not in page.locator('.readout h3').first.inner_text()
         valid_ui()
-        print(lang,width,count,'survey paths + custom rounds passed')
+        click('next')
+        assert page.locator('#terms').count()==1
+        assert '0–79%' in page.locator('#answer').inner_text()
+        assert '£190' in page.locator('.answerHead').inner_text()
+        valid_ui()
+        page.locator('#title').fill('试验 <pilot> & check')
+        assert '94.1%' in page.locator('.answerHead').inner_text()
+        page.locator('#copy').fill('100')
+        assert '80%' in page.locator('.answerHead').inner_text()
+        page.locator('#copy').fill('79')
+        assert '£0.4' in page.locator('.answerHead').inner_text()
+        page.locator('#copy').fill('80')
+        assert page.locator('.answerHead h2').inner_text()==('放弃' if lang=='zh' else 'Walk away')
+        click('lang')
+        click('lang')
+        assert page.locator('#copy').input_value()=='80'
+        with page.expect_download() as event:
+            page.locator('#save').click()
+        record=event.value.path().read_text()
+        assert '试验 <pilot> & check' in record and 'copy = 80' in record and '0–79%' in record
+        page.locator('[name=prior]').fill('101')
+        assert page.locator('#save').is_disabled()
+        for key,val in [('prior',100),('accuracy',0),('win',10000000),('loss',10000000),('budget',0)]:
+            page.locator(f'[name={key}]').fill(str(val))
+        assert '10,000,000' in page.locator('#answer').inner_text()
+        valid_ui()
+        page.locator('#example').click()
+        assert '£190' in page.locator('#answer').inner_text()
+        click('m0')
+        check('?')
+        print(lang,width,count,'survey paths + custom rounds, lab and download passed')
         assert not errors,errors
         page.close()
     browser.close()

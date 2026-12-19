@@ -59,7 +59,18 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
 .grid>*{min-width:0}.test span:nth-child(2){min-width:0;overflow-wrap:anywhere}
 @media(max-width:1000px){.inputs{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.inputs{grid-template-columns:repeat(2,minmax(0,1fr))}.goal,.tune summary{font-size:14px}.tune summary span{display:block;margin:2px 0 0 14px}.tune{padding:0 10px}.test strong{font-size:13px}.actions{gap:8px}.frame b{font-size:17px}.line{font-size:14px}}
+.workbench{grid-template-columns:1fr 1fr}.workbench .inputs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.workbench label{font-size:14px;font-weight:bold}.workbench input:invalid{border-color:#b73116;background:#fff3ea}
+#title{font:16px Arial;display:block;width:100%;padding:10px;border:1px solid #8da9a1;border-radius:7px;margin-top:5px}
+.dependency,.answerHead{border-radius:12px;padding:17px;background:#123a42;color:#f2fff8;margin:16px 0 10px}
+.dependency .note,.dependency small,.answerHead small{color:#c0dddf}.dependency label{display:flex;justify-content:space-between}
+#share{color:#fcb578;font-size:20px}#copy{width:100%;accent-color:#fa985a;height:26px;cursor:pointer}
+.answerHead{margin:0}.answerHead h2{color:#a6f2d4;font:36px/1.15 Georgia,serif;margin:8px 0 18px}
+.comparison{padding:11px 5px}.comparison h3{margin:13px 0 7px}#save{width:100%}
+@media(max-width:850px){.workbench{grid-template-columns:1fr}header{height:auto;flex-wrap:wrap;gap:6px;padding:12px 0}nav{order:3;width:100%}nav button{flex:1}}
+@media(max-width:520px){.workbench .inputs{grid-template-columns:repeat(2,minmax(0,1fr))}.workbench .box{padding:12px}nav button{padding:7px 2px}.answerHead h2{font-size:27px}}
 </style></head><body><main id="app"></main><script>
 /* ENGINE */
+/* LAB */
 /* INTERFACE */
 </script></body></html>

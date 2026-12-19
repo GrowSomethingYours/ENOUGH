@@ -6,7 +6,7 @@ with sync_playwright() as pw:
     exe=os.environ.get('CHROME')
     browser=pw.chromium.launch(executable_path=exe)
     errors=[]
-    for lang, width in [('en',1280),('zh',390),('en',320)]:
+    for lang, width in [('en',1280),('zh',390),('en',320),('zh',320)]:
         page=browser.new_page(locale=lang,viewport={'width':width,'height':844})
         page.on('pageerror',lambda err:errors.append(err))
         page.goto(Path(__file__).with_name('ENOUGH.html').resolve().as_uri())
@@ -140,12 +140,57 @@ with sync_playwright() as pw:
         assert '£0' not in page.locator('.readout h3').first.inner_text()
         valid_ui()
         click('next')
+        def unspoiled():
+            assert page.locator('#terms,#save,#answer,.recap').count()==0
+            text=page.locator('#app').inner_text()
+            assert not any(s in text for s in ['£190','Best first move','最优第一步','82.05%'])
+            assert page.locator('.choice').count()==4
+            valid_ui()
+        def choose(key):
+            page.locator(f'[data-go="pick-{key}"]').focus()
+            page.keyboard.press('Enter')
+        unspoiled()
+        click('lang')
+        unspoiled()
+        click('lang')
+        choose('0')
+        assert '£2' in page.locator('.recap h2').inner_text()
+        assert '82.05%' in page.locator('.recap').inner_text()
+        assert '−£2' in page.locator('.comparison').inner_text()
+        page.locator('[name=a]').fill('21')
+        assert not page.locator('#compare').is_visible()
+        page.locator('[name=a]').fill('20')
+        page.locator('#compare').click()
+        assert '£0.40' in page.locator('.answerHead').inner_text()
+        assert '£2' in page.locator('.recap h2').inner_text()
+        assert page.locator('#copy').input_value()=='79'
+        click('m0')
+        click('m2')
+        assert '£0.40' in page.locator('.answerHead').inner_text()
+        click('lang')
+        click('lang')
+        assert '£2' in page.locator('.recap h2').inner_text()
+        page.locator('#example').click()
+        unspoiled()
+        choose('hold')
+        assert ('最优' if lang=='zh' else 'Optimal') in page.locator('.recap h2').inner_text()
+        page.locator('#example').click()
+        choose('skip')
+        assert not page.locator('.recap').count()
         assert page.locator('#terms').count()==1
         assert '0–79%' in page.locator('#answer').inner_text()
+        assert page.locator('#copy').input_value()=='80'
+        page.locator('#copy').fill('0')
         assert '£190' in page.locator('.answerHead').inner_text()
+        for acc,amount in [('20','£190'),('0','£480'),('50','£0')]:
+            page.locator('[name=accuracy]').fill(acc)
+            assert page.locator('.warning').is_visible()
+            assert amount in page.locator('.answerHead').inner_text()
+        page.locator('[name=accuracy]').fill('80')
+        assert not page.locator('.warning').count()
         valid_ui()
         page.locator('#title').fill('试验 <pilot> & check')
-        assert '94.1%' in page.locator('.answerHead').inner_text()
+        assert '94.12%' in page.locator('.answerHead').inner_text()
         page.locator('#copy').fill('100')
         assert '80%' in page.locator('.answerHead').inner_text()
         page.locator('#copy').fill('79')
@@ -165,8 +210,12 @@ with sync_playwright() as pw:
             page.locator(f'[name={key}]').fill(str(val))
         assert '10,000,000' in page.locator('#answer').inner_text()
         valid_ui()
+        for key,val in [('prior',13),('accuracy',90),('win',333),('loss',777),('budget',40),('a',11),('b',29),('copy',20)]:
+            page.locator(f'[name={key}]').fill(str(val))
+        assert page.locator('#answer').inner_text().count('£0.0004')==3
+        valid_ui()
         page.locator('#example').click()
-        assert '£190' in page.locator('#answer').inner_text()
+        unspoiled()
         click('m0')
         check('?')
         print(lang,width,count,'survey paths + custom rounds, lab and download passed')

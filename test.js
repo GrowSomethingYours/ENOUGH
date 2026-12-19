@@ -114,6 +114,7 @@ const context=vm.createContext({
 const run=code=>vm.runInContext(code,context);
 run(fs.readFileSync(require.resolve('./engine'),'utf8'));
 run(fs.readFileSync(require.resolve('./lab'),'utf8'));
+run(fs.readFileSync(require.resolve('./report-ui'),'utf8'));
 run(fs.readFileSync(require.resolve('./interface'),'utf8'));
 let reveals=0;
 function checkGates(gates){
@@ -217,8 +218,44 @@ for(const prior of [0,100])for(const accuracy of [0,100])for(const copy of [0,10
 for(const prior of [-1,0.1,101,NaN])assert.throws(()=>reportModel({...example,prior}),/percentage/);
 assert.throws(()=>solve({...ice,worlds:[{...ice.worlds[0],weight:100000000},ice.worlds[1]]}),/Invalid/);
 
+// Prediction and calculator remain separate, even when the user edits inputs.
+run("stage=2;drawUI()");
+assert.doesNotMatch(select('#app').innerHTML,/Best first move|£190|id="save"|id="terms"/);
+assert.match(select('#app').innerHTML,/pick-skip/);
+assert.match(run('predictionResult(0)'),/shortfall £2</);
+assert.match(run('predictionResult(1)'),/shortfall £22</);
+assert.match(run("predictionResult('hold')"),/Optimal first move/);
+assert.match(run("predictionResult('send')"),/shortfall £1,500/);
+assert.match(run('predictionResult(0)'),/82.05%/);
+assert.match(run('labResult({...demoTerms,copy:79})'),/£0\.40/);
+assert.equal(run('labMoney(-0.0004)'),'−£0.0004');
+assert.equal(run('labMoney(0.00000001)'),'£0.00000001');
+const tiny={prior:13,accuracy:90,copy:20,win:333,loss:777,budget:40,a:11,b:29};
+assert.equal(solve(reportModel(tiny)).best,40000);
+assert.equal(run('labResult('+JSON.stringify(tiny)+')').split('£0.0004').length-1,3);
+for(const [accuracy,net] of [[20,190],[0,480],[50,0]]){
+  const r=solve(reportModel({...example,accuracy}));
+  assert.equal(r.best/r.mass,net);
+  if(accuracy===20){
+    const after=r.choices[0].children.get('0');
+    assert.equal(after.pick,1);
+    assert.equal(after.choices[1].children.get('0').pick,'send');
+    assert.equal(r.choices[0].children.get('1').pick,'hold');
+  }
+}
+const transfer={...example,prior:40,win:600,loss:1600,budget:100};
+assert.deepEqual(buyingRanges(transfer,solve),[
+  {start:0,end:59,buy:true},{start:60,end:100,buy:false}
+]);
+assert.equal(solve(reportModel(transfer)).best,6880000000);
+assert.match(run('accuracyNote(20)'),/80%/);
+assert.match(run('accuracyNote(50)'),/no information/);
+assert.equal(run('accuracyNote(80)'),'');
+assert.equal(run("agreementStats(reportModel({...demoTerms,prior:0,accuracy:100})).display"),'Impossible');
+
 console.log('PASS · two missions, limits, invalid inputs, 1,600 policy comparisons, build parity');
 console.log('PASS · 362 price points across both slider ranges');
 console.log('PASS · '+reveals+' rendered survey paths, repriced strategy and fee breakdown');
 console.log('PASS · dense choices and custom payoffs, budgets, zero fees and ties');
 console.log('PASS · 101 source settings, 250 report policy comparisons, extremes and invalid models');
+console.log('PASS · hidden prediction, reverse readings, sub-penny scores and transfer case');

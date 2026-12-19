@@ -88,3 +88,110 @@ function sectionArt(){
   <g text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" fill="#eefbf7" font-size="17">
   <text x="79" y="52">${t('CAMP','营地')}</text><text x="664" y="303">${t('TARGET','目标')}</text>${shapes}</g></svg>`;
 }
+function testPanel(){
+  const {n,m,log}=game;
+  return `<div class="money"><small>${t('Survey funds left','剩余勘测预算')}</small><b>${gbp(n.budget)}</b></div>
+  <div class="track"><div style="width:${100*n.budget/m.budget}%"></div></div>
+  <h3>${t('Buy a clue or decide now','再探一次，还是现在做决定？')}</h3>
+  ${tests().map(([sym,label,help],i)=>{
+    const used=log.find(a=>a.i===i);
+    return `<button class="test ${used?'used':''}" data-go="${i}" ${n.choices[i]?'':'disabled'}>
+    <span class="num">${sym}</span><span>${label}<em>${used?reading(i,used.signal):help}</em></span>
+    <strong>${used?'✓':m.cost[i]>n.budget?t('Over budget','超预算'):gbp(m.cost[i])}</strong></button>`;
+  }).join('')}
+  <div class="duo"><button class="primary" data-go="send">${name('send')}</button>
+  <button class="secondary" data-go="hold">${name('hold')}</button></div>
+  <p class="note">${t('Stay for £0 before fees. Every survey you buy is paid for either way.','留在基地的行动收益为 £0。勘测费一经支出，任何结局都要扣除。')}</p>
+  <details ${memoOpen?'open':''}><summary>${t('How are the odds updated?','概率怎么算？')}</summary>
+  <p>${stage?t('Each gate independently starts with a 50% chance of opening. The four possible worlds are equally likely. Each bore reveals just its own gate.','两处各有 50% 的畅通概率，彼此独立。四种世界等可能，单孔只揭示一处。'):
+  t('In 100 weighted cases, 70 routes are open. Echo reports open for 56 open routes and 6 blocked ones. If it says open, the chance is 56/62. If blocked, it is 14/38.','100 份权重中有 70 份畅通。声波报通时有 56 份真通、6 份误报。报通后畅通概率为 56/62，报堵后为 14/38。')}</p>
+  <p>${t('Your objective is highest expected net value over many expeditions. The hidden route and sensor readings are drawn together before play.','目标是让多次探险的平均净收益最高。开局即抽定隐藏世界及全部信号。')}</p></details>`;
+}
+function line(label,v){
+  return '<div class="line"><span>'+label+'</span><strong>'+v+'</strong></div>';
+}
+function score(a,n){
+  return typeof a==='number'?n.choices[a].score:a==='send'?n.send:0;
+}
+function verdict(){
+  const {n,root,m,real,shown,log,done}=game;
+  const w=m.worlds[shown], fee=m.budget-n.budget;
+  const cash=(done==='hold'?0:w.safe?m.win:-m.loss)-fee;
+  const finalGood=score(done,n)===n.stop;
+  const history=[...log.map(e=>[e.n,e.i]),[n,done]];
+  const wrong=history.find(([at,a])=>at.best!==score(a,at));
+  const alt=n.ids.find(i=>m.worlds[i].safe!==w.safe);
+  const expected=score(done,n)/n.mass-fee;
+  const remark=wrong?t('At the first avoidable loss, the best next step was ','第一次可以改善选择时，最佳下一步是')+name(wrong[0].pick)+
+    t('. Expected shortfall there: ','，当时的期望差额为 ')+gbp((wrong[0].best-score(wrong[1],wrong[0]))/wrong[0].mass)+'.':
+    t('Every step maximised expected net value using only the clues you had.','按每一步当时掌握的信息，你的选择都使期望净收益最大。');
+  return `<div class="row"><small class="tag">${shown===real?t('Actual outcome','本轮结局'):t('Alternate outcome','另一种结局')}</small>
+    <small>${gbp(fee)} ${t('spent','已花费')}</small></div>
+    <h2>${wrong?t('A better strategy existed','当时有更优策略'):t('Optimal decisions','决策最优')}</h2>
+    <p>${remark}</p>
+    ${line(t('Final action','最终行动'),name(done))}
+    ${line(t('Among final actions','仅比较出发与留守'),finalGood?t('Optimal','最优'):t('Suboptimal','有更优选择'))}
+    ${line(t('Expected net at commitment','决定当时的期望净收益'),gbp(expected))}
+    ${line(t('Realised net','这次的实际净收益'),gbp(cash))}
+    <div class="result"><b>${w.safe?t('The route is open.','通道畅通。'):t('The route is blocked.','通道被堵。')}</b>
+    <p>${alt==null?t('Your evidence already fixes the route outcome. No opposite world remains.','已知证据已确定通行结果，不存在相反结局。'):
+    t('Keep every purchased reading and your decision. Only the hidden world changes.','保持已买线索和决策不变，只切换到另一种相容的世界。')}</p>
+    ${alt==null?'':`<button class="plain" data-go="flip">${shown===real?t('See the opposite world ↗','换一个世界 ↗'):t('Return to actual world ↩','回到原世界 ↩')}</button>`}</div>
+    <div class="duo"><button class="secondary" data-go="reset">${t('Replay','再来一次')}</button>
+    <button class="primary" data-go="next">${stage?t('First mission','回到第一关'):t('Next mission →','挑战第二关 →')}</button></div>`;
+}
+function lesson(){
+  const {root:r,m}=game;
+  const plan=stage?t('Buy A first. If blocked, stop and stay. If open, buy B and send only if both are open. Expected cost is £4,000 + ½ × £8,000 = £8,000.','先花 £4,000 查 A。堵就停，通才花 £8,000 查 B。仅当两处都通才出发。平均勘测成本 £8,000。'):
+    t('Buy the echo. Send if it reports open and stay otherwise. Expected net is 56% × £40,000 − 6% × £60,000 − £4,000 = £14,800.','买声波探测，报通就出发，报堵就留守。期望净收益为 56% × £40,000 − 6% × £60,000 − £4,000 = £14,800。');
+  return `<div class="readout"><h3>${stage?t('Two clues worth £0 alone','两条单独价值为零的线索'):t('How much is certainty worth?','真相最多值多少钱？')}</h3>
+  <p class="note">${stage?t('Even one known open gate leaves only a 50% chance of success. You need 60% to break even. Buying either bore alone never changes the decision to stay.','确认一处畅通后，另一处仍只有 50% 的畅通概率，低于 60% 的盈亏平衡点。所以仅查任一处都不会改变留守的最优决定。'):
+  t('Perfect foresight adds at most £18,000 to the best immediate action. The £20,000 bore costs more than the truth is worth.','完全预知结果，比立即行动最多多赚 £18,000。钻孔收费 £20,000，比真相本身还贵。')}</p>
+  <div class="result"><b>${t('Best plan at the start','开局最优方案')} · ${gbp(r.best/r.mass)}</b><p>${plan}</p></div>
+  <details><summary>${t('God mode · inspect the maths','上帝视角 · 查验计算')}</summary>
+  ${line(t('Best immediate action','立即行动的最优期望值'),gbp(r.stop/r.mass))}
+  ${line(t('Free perfect foresight','免费预知后的期望值'),gbp(r.good*m.win/r.mass))}
+  ${line(t('Value of perfect information','完美信息的价值'),gbp(r.cap/r.mass))}
+  <p>${t('Gross value of a single clue before its fee','单独一条信息的价值，未扣成本')}</p>
+  ${r.choices.map((c,i)=>line(name(i),gbp(c.oneGain/r.mass))).join('')}
+  <p>${t('Expected net by first purchase, including all fees and optimal follow-up','以不同调查开局，扣除费用并按最优策略继续的期望净收益')}</p>
+  ${r.choices.map((c,i)=>line(name(i),gbp(c.score/r.mass))).join('')}</details></div>`;
+}
+function drawUI(){
+  const {n,done,m}=game;
+  document.documentElement.lang=zh?'zh':'en';
+  const headline=done?t('Good decision or good luck?','好决策，还是好运气？'):
+    stage?t('How much do you need to know?','你需要知道多少才够？'):t('What would you pay for certainty?','你愿意为确定性付多少钱？');
+  const desc=stage?t('Your probe must pass both ice gates. Each has an independent 50% chance of being open. One blockage ends the expedition.','探测器要穿过两处冰下通道。每处独立，有 50% 的概率畅通。任何一处封堵都会导致任务失败。'):
+    t('A probe must cross a hidden passage under the ice. It has a 70% chance of reaching the target. Will you pay to look first?','探测器需要穿越冰下暗道，有 70% 的概率抵达目标。你愿意先花钱看一眼吗？');
+  $('#app').innerHTML=`<header><span class="logo">ENOUGH<i>.</i></span>
+  <nav>${[t('01 / Ice','01 冰下'),t('02 / Rift','02 裂谷')].map((x,i)=>`<button data-go="m${i}" class="${stage===i?'active':''}" aria-pressed="${i===stage}">${x}</button>`).join('')}</nav>
+  <button class="lang" data-go="lang">${zh?'EN':'中文'}</button></header>
+  <div class="intro"><div class="tag">${t('Decision lab / Expedition','决策实验室 / 极地探险')} 0${stage+1}</div>
+  <h1>${headline}</h1><p>${done?t('Your choices are scored against the information available at the time.','我们只用选择当时已有的信息评价你的决定。'):desc}</p></div>
+  <div class="grid"><div><div class="frame">${sectionArt()}<div class="bar">
+  ${[[t('Odds at decision','决策时成功率'),pct(n.good/n.mass),''],[t('Success','成功收益'),'+'+gbp(m.win),'win'],[t('Failure','失败损失'),gbp(-m.loss),'loss']].map(([l,v,c])=>`<div><small>${l}</small><b class="${c}">${v}</b></div>`).join('')}</div></div>
+  ${done?'<div class="note">'+[...game.log.map(e=>name(e.i)+' · '+reading(e.i,e.signal)),name(done)].join(' → ')+'</div>':''}
+  <div class="desktopLesson"></div></div>
+  <div class="box" aria-live="polite">${done?verdict():testPanel()}</div></div>
+  ${done?lesson():''}
+  <footer><span>${t('Fictional scenarios · Expected net value · GBP','虚构场景 · 按期望净收益评分 · 英镑')}</span><button class="plain" data-go="reset">${t('New draw ↻','重新抽取 ↻')}</button></footer>`;
+  if(done&&innerWidth>850) $('.desktopLesson').append($('.readout'));
+  if(!done)$('details').ontoggle=e=>memoOpen=e.target.open;
+}
+$('#app').addEventListener('click',e=>{
+  const cmd=e.target.closest('[data-go]')?.dataset.go;
+  if(!cmd)return;
+  if(cmd==='lang')zh=!zh;
+  else if(cmd==='reset')start(stage);
+  else if(cmd==='next')start(1-stage);
+  else if(cmd.startsWith('m')){if(stage===Number(cmd[1]))return;start(Number(cmd[1]));}
+  else if(cmd==='flip'){
+    const g=game;
+    g.shown=g.shown===g.real?g.n.ids.find(i=>g.m.worlds[i].safe!==g.m.worlds[g.real].safe):g.real;
+  }else{act(/^\d$/.test(cmd)?Number(cmd):cmd);if(game.done)window.scrollTo(0,0);return;}
+  drawUI();
+  if(cmd!=='lang')window.scrollTo(0,0);
+});
+start(0);
+drawUI();

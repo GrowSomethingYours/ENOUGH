@@ -49,6 +49,18 @@ function surveyButtons(){
       <strong>${used?'✓':n.choices[i]?gbp(m.cost[i]):t('Over budget','超预算')}</strong></button>`;
   }).join('');
 }
+// The risk message uses only worlds compatible with what the player saw.
+// In particular, two identical echoes always have identical hints.
+function echoRisk(n,signal){
+  const saysOpen=signal==='1';
+  const misses=saysOpen?n.mass-n.good:n.good;
+  const count=Math.round(100*misses/n.mass);
+  return saysOpen
+    ?t(`About ${count} in 100 “open” echoes hide a blocked route.`,
+       `每 100 次声波报「畅通」，约有 ${count} 次通道其实是堵的。`)
+    :t(`About ${count} in 100 “blocked” echoes hide an open route.`,
+       `每 100 次声波报「封堵」，约有 ${count} 次通道其实是通的。`);
+}
 function investigate(){
   const {n,log,intent:first}=game;
   const latest=log.at(-1);
@@ -67,13 +79,14 @@ function investigate(){
       '勘测能帮你判断通道是否畅通，无法疏通它。你也可以不买，直接决定。');
   const actions=`<div class="duo">${button('send',name('send'),'secondary')}${button('hold',name('hold'),'secondary')}</div>`;
   const more=surveyButtons();
-  const note=latest&&!stage&&latest.i===0?t('An echo can be wrong. The gate stays marked ? until confirmed.',
-    '声波可能误判，所以未确认的通道仍显示问号。'):t('You pay for surveys even if you stay.','即使留守，已花的勘测费也不退。');
+  const noisy=latest&&!stage&&latest.i===0&&n.good>0&&n.good<n.mass;
+  const note=t('You pay for surveys even if you stay.','即使留守，已花的勘测费也不退。');
   return scene((stage?1:2)+(latest?1:0),title,sub,
     `${preset&&!latest?`<small>${preset}</small>`:''}
     <div class="money"><b>${t('Survey budget left','剩余勘测费')}</b><b>${gbp(n.budget)}</b></div>
     ${!stage&&!latest?`<p>${t('Below each test, see your chance of passage if it reads open or blocked.',
       '下方箭头后的数字，是收到该读数后，通道真正畅通的概率。')}</p>`:''}
+    ${noisy?`<p class="signal-risk">${echoRisk(n,latest.signal)}</p>`:''}
     ${latest?actions+(n.choices.some(Boolean)?more:extra(t('Review survey costs','查看已买与超预算的勘测'),more)):more+actions}
     <p class="note">${note}</p>`);
 }
@@ -197,7 +210,16 @@ function pricing(){
     <input type="range" min="0" max="${Math.max(1,m.budget,m.cost.at(-1))}" step="1" value="${quote}" id="fee">
     <p id="hint" aria-live="polite">${priceHint(quote)}</p></div>
     ${button('next',stage?t('Open the field archive →','打开第三幕 · 野外档案 →'):t('Enter the rift →','进入第二幕 · 裂谷 →'))}
-    ${button('practice',t('Retry at this price · same draw','按此报价重试 · 保留原抽样'),'plain')}`);
+    ${button('practice',t('Retry this round at the new price','按新报价重试这局 · 不重抽'),'plain')}`);
+}
+function drawNotice(){
+  if(game.log.length||game.done)return '';
+  const label=game.practice?t('Same round','沿用原局'):t('Random start','随机开局');
+  const text=game.practice?t('Only the price changed. The route and readings are the same.',
+      '只改报价，通道和读数都和上次相同。'):
+    t('The route and readings are already drawn. Going back keeps them. A new round can be different.',
+      '通道和读数已随机抽好。退回上一步不会变，重新开局可能不同。');
+  return `<div class="draw-note"><b>${label}</b><span>${text}</span></div>`;
 }
 function iceView(){
   const screens={intent,survey:investigate,reading:investigate,outcome,judge:judgement,mirror,riddle:gateRiddle,lesson:pricing};
@@ -208,7 +230,7 @@ function iceView(){
   const review=game.done?verdict()+lesson():'';
   const quote=game.scene==='lesson'?`<h3>${t('At your new price','按新报价')}</h3><div id="estimate">${priceLab(game.quote)}</div>`:'';
   const visual=`<div class="frame">${sectionArt()}${oddsBar()}</div>`;
-  return heading(view.step,view.title,view.sub)+`<div class="grid mission">${visual}
+  return heading(view.step,view.title,view.sub)+drawNotice()+`<div class="grid mission">${visual}
     <section class="box">${view.body}</section>${game.log.length?missionTrail():''}</div>`+maths(info+review+quote)+sandbox();
 }
 
@@ -287,7 +309,7 @@ function drawUI(){
   }
   $('#app').innerHTML=header+iceView()+
     `<footer>${t('Fictional expedition · Aim for the highest average return after fees','虚构探险 · 目标是扣费后平均收益最高')}
-     ${button('reset',t('Reset & redraw ↻','恢复原价并重抽 ↻'),'plain')}</footer>`;
+     ${button('reset',t('New random round · reset prices ↻','随机开新局 · 恢复原价 ↻'),'plain')}</footer>`;
   bindSettings();
   if(game.scene==='lesson')$('#fee').oninput=e=>{
     game.quote=e.target.valueAsNumber;

@@ -32,8 +32,8 @@ function sourceMap([a,b,origin]){
 function desk(){
   const p=pilot;
   return heading(1,t('Would you trust both reports?','两份报告都看好，你信吗？'),
-    t('An ice station is considering a trial. Did both reports use the same ice core reading?',
-      '冰站要不要启动试验？两份报告可能都引用了同一次冰芯观测。'))+
+    t('Fixed case · Two reports back an ice station trial. Did they use the same ice core reading?',
+      '固定谜题 · 两份报告都支持冰站试验，但可能引用了同一次冰芯观测。'))+
     `<div class="grid challenge"><section class="answerHead">
     ${sourceMap(['1','1','?'])}
     ${line(t('Success before reading','原本成功概率'),p.prior+'%')}
@@ -82,7 +82,7 @@ function deskResult(){
     <section class="box"><small>${t('Your choice','你的选择')} · ${label}</small>
     <h2>${gap?t('An audit would improve the odds of a good decision','先查来源会更划算'):t('The audit was worth it','这 £50 值得花')}</h2>
     <p>${why}</p>${branch?line(t('With this source','在这个情景下'),labAction(branch.pick)):''}
-    ${srcButton('play',t('Rewind · spend £130 →','回到起点，自己分配 £130 →'),'primary')}
+    ${srcButton('play',t('New random trial · spend £130 →','随机开新局，自己分配 £130 →'),'primary')}
     ${srcButton('lab',t('Skip replay · explore tree →','跳过重玩，查看决策树 →'))}</section></div>`+maths(info);
 }
 function beginTrip(params,unit=Math.random()){
@@ -132,7 +132,7 @@ function tripResult(trip){
       ${line(t('First move','第一步'),labAction(root.pick))}${labPath(root)}</details>`)}
     <div class="actions">${standardCase(params)?srcButton('puzzle',t('Solve the missing pound →','解开消失的 £1 →'),'primary'):
       srcButton('lab',t('Explore tree →','查看决策树 →'),'primary')}
-    ${srcButton('again',t('New draw','重新抽取'))}</div>`;
+    ${srcButton('again',t('New random trial','随机开新局'))}</div>`;
 }
 function tripView(){
   const tr=expedition,{n,model,seen,done,params}=tr;
@@ -146,8 +146,8 @@ function tripView(){
     stepsTitle(tr),
     done?t('The grade uses only what you knew at each step.','每一步的评分只看你当时知道的事。'):
     tr.steps.length?t('You can decide now or buy another clue.','你可以现在决定，也可以再买一条线索。'):
-    t('A fresh trial. No reports have been bought. You can check the IDs before opening either report.',
-    '新的试验，两份报告都还没买。你可以先核对来源编号，也可以先读任意一份。'))+
+    t('The trial and readings are randomly drawn. Both reports are sealed. You can check the IDs before opening either report.',
+    '试验结果和读数已随机抽好。你可以先核对来源编号，也可以先读任意一份。'))+
     `<div class="grid challenge"><section class="answerHead">
     <small>${done?t('Revealed after choosing','决策后揭示全部结果'):t('Evidence collected','已获证据')}</small>
     ${sourceMap(shown)}

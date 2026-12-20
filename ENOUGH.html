@@ -219,6 +219,12 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
 .test .forecast{display:inline-block;margin-right:5px;font-variant-numeric:tabular-nums;color:#205751}
 .trail details summary:focus-visible,.lenses button:focus-visible{outline:3px solid #d67436;outline-offset:2px}
 @media(max-width:520px){.test .forecast{display:block;margin:1px 0}}
+.draw-note,.signal-risk{background:#e2eee8;color:#174d46;padding:11px 14px;border-radius:10px;font-size:15px}
+.draw-note{display:flex;align-items:center;gap:13px;margin-top:16px}
+.draw-note b{white-space:nowrap;border-right:1px solid #90b7a8;padding-right:13px}
+.draw-note+.grid.mission{margin-top:14px}
+.signal-risk{color:#693915;background:#fff0da;font-size:16px}
+@media(max-width:560px){.draw-note{font-size:13px;padding:9px 10px;gap:9px;margin-top:10px}.draw-note b{padding-right:9px}.signal-risk{font-size:15px}}
 </style></head><body><main id="app"></main><script>
 'use strict';
 // A row is a possible world including every potential signal, even noisy ones.
@@ -385,8 +391,8 @@ function sourceMap([a,b,origin]){
 function desk(){
   const p=pilot;
   return heading(1,t('Would you trust both reports?','两份报告都看好，你信吗？'),
-    t('An ice station is considering a trial. Did both reports use the same ice core reading?',
-      '冰站要不要启动试验？两份报告可能都引用了同一次冰芯观测。'))+
+    t('Fixed case · Two reports back an ice station trial. Did they use the same ice core reading?',
+      '固定谜题 · 两份报告都支持冰站试验，但可能引用了同一次冰芯观测。'))+
     `<div class="grid challenge"><section class="answerHead">
     ${sourceMap(['1','1','?'])}
     ${line(t('Success before reading','原本成功概率'),p.prior+'%')}
@@ -435,7 +441,7 @@ function deskResult(){
     <section class="box"><small>${t('Your choice','你的选择')} · ${label}</small>
     <h2>${gap?t('An audit would improve the odds of a good decision','先查来源会更划算'):t('The audit was worth it','这 £50 值得花')}</h2>
     <p>${why}</p>${branch?line(t('With this source','在这个情景下'),labAction(branch.pick)):''}
-    ${srcButton('play',t('Rewind · spend £130 →','回到起点，自己分配 £130 →'),'primary')}
+    ${srcButton('play',t('New random trial · spend £130 →','随机开新局，自己分配 £130 →'),'primary')}
     ${srcButton('lab',t('Skip replay · explore tree →','跳过重玩，查看决策树 →'))}</section></div>`+maths(info);
 }
 function beginTrip(params,unit=Math.random()){
@@ -485,7 +491,7 @@ function tripResult(trip){
       ${line(t('First move','第一步'),labAction(root.pick))}${labPath(root)}</details>`)}
     <div class="actions">${standardCase(params)?srcButton('puzzle',t('Solve the missing pound →','解开消失的 £1 →'),'primary'):
       srcButton('lab',t('Explore tree →','查看决策树 →'),'primary')}
-    ${srcButton('again',t('New draw','重新抽取'))}</div>`;
+    ${srcButton('again',t('New random trial','随机开新局'))}</div>`;
 }
 function tripView(){
   const tr=expedition,{n,model,seen,done,params}=tr;
@@ -499,8 +505,8 @@ function tripView(){
     stepsTitle(tr),
     done?t('The grade uses only what you knew at each step.','每一步的评分只看你当时知道的事。'):
     tr.steps.length?t('You can decide now or buy another clue.','你可以现在决定，也可以再买一条线索。'):
-    t('A fresh trial. No reports have been bought. You can check the IDs before opening either report.',
-    '新的试验，两份报告都还没买。你可以先核对来源编号，也可以先读任意一份。'))+
+    t('The trial and readings are randomly drawn. Both reports are sealed. You can check the IDs before opening either report.',
+    '试验结果和读数已随机抽好。你可以先核对来源编号，也可以先读任意一份。'))+
     `<div class="grid challenge"><section class="answerHead">
     <small>${done?t('Revealed after choosing','决策后揭示全部结果'):t('Evidence collected','已获证据')}</small>
     ${sourceMap(shown)}
@@ -1259,6 +1265,18 @@ function surveyButtons(){
       <strong>${used?'✓':n.choices[i]?gbp(m.cost[i]):t('Over budget','超预算')}</strong></button>`;
   }).join('');
 }
+// The risk message uses only worlds compatible with what the player saw.
+// In particular, two identical echoes always have identical hints.
+function echoRisk(n,signal){
+  const saysOpen=signal==='1';
+  const misses=saysOpen?n.mass-n.good:n.good;
+  const count=Math.round(100*misses/n.mass);
+  return saysOpen
+    ?t(`About ${count} in 100 “open” echoes hide a blocked route.`,
+       `每 100 次声波报「畅通」，约有 ${count} 次通道其实是堵的。`)
+    :t(`About ${count} in 100 “blocked” echoes hide an open route.`,
+       `每 100 次声波报「封堵」，约有 ${count} 次通道其实是通的。`);
+}
 function investigate(){
   const {n,log,intent:first}=game;
   const latest=log.at(-1);
@@ -1277,13 +1295,14 @@ function investigate(){
       '勘测能帮你判断通道是否畅通，无法疏通它。你也可以不买，直接决定。');
   const actions=`<div class="duo">${button('send',name('send'),'secondary')}${button('hold',name('hold'),'secondary')}</div>`;
   const more=surveyButtons();
-  const note=latest&&!stage&&latest.i===0?t('An echo can be wrong. The gate stays marked ? until confirmed.',
-    '声波可能误判，所以未确认的通道仍显示问号。'):t('You pay for surveys even if you stay.','即使留守，已花的勘测费也不退。');
+  const noisy=latest&&!stage&&latest.i===0&&n.good>0&&n.good<n.mass;
+  const note=t('You pay for surveys even if you stay.','即使留守，已花的勘测费也不退。');
   return scene((stage?1:2)+(latest?1:0),title,sub,
     `${preset&&!latest?`<small>${preset}</small>`:''}
     <div class="money"><b>${t('Survey budget left','剩余勘测费')}</b><b>${gbp(n.budget)}</b></div>
     ${!stage&&!latest?`<p>${t('Below each test, see your chance of passage if it reads open or blocked.',
       '下方箭头后的数字，是收到该读数后，通道真正畅通的概率。')}</p>`:''}
+    ${noisy?`<p class="signal-risk">${echoRisk(n,latest.signal)}</p>`:''}
     ${latest?actions+(n.choices.some(Boolean)?more:extra(t('Review survey costs','查看已买与超预算的勘测'),more)):more+actions}
     <p class="note">${note}</p>`);
 }
@@ -1407,7 +1426,16 @@ function pricing(){
     <input type="range" min="0" max="${Math.max(1,m.budget,m.cost.at(-1))}" step="1" value="${quote}" id="fee">
     <p id="hint" aria-live="polite">${priceHint(quote)}</p></div>
     ${button('next',stage?t('Open the field archive →','打开第三幕 · 野外档案 →'):t('Enter the rift →','进入第二幕 · 裂谷 →'))}
-    ${button('practice',t('Retry at this price · same draw','按此报价重试 · 保留原抽样'),'plain')}`);
+    ${button('practice',t('Retry this round at the new price','按新报价重试这局 · 不重抽'),'plain')}`);
+}
+function drawNotice(){
+  if(game.log.length||game.done)return '';
+  const label=game.practice?t('Same round','沿用原局'):t('Random start','随机开局');
+  const text=game.practice?t('Only the price changed. The route and readings are the same.',
+      '只改报价，通道和读数都和上次相同。'):
+    t('The route and readings are already drawn. Going back keeps them. A new round can be different.',
+      '通道和读数已随机抽好。退回上一步不会变，重新开局可能不同。');
+  return `<div class="draw-note"><b>${label}</b><span>${text}</span></div>`;
 }
 function iceView(){
   const screens={intent,survey:investigate,reading:investigate,outcome,judge:judgement,mirror,riddle:gateRiddle,lesson:pricing};
@@ -1418,7 +1446,7 @@ function iceView(){
   const review=game.done?verdict()+lesson():'';
   const quote=game.scene==='lesson'?`<h3>${t('At your new price','按新报价')}</h3><div id="estimate">${priceLab(game.quote)}</div>`:'';
   const visual=`<div class="frame">${sectionArt()}${oddsBar()}</div>`;
-  return heading(view.step,view.title,view.sub)+`<div class="grid mission">${visual}
+  return heading(view.step,view.title,view.sub)+drawNotice()+`<div class="grid mission">${visual}
     <section class="box">${view.body}</section>${game.log.length?missionTrail():''}</div>`+maths(info+review+quote)+sandbox();
 }
 
@@ -1497,7 +1525,7 @@ function drawUI(){
   }
   $('#app').innerHTML=header+iceView()+
     `<footer>${t('Fictional expedition · Aim for the highest average return after fees','虚构探险 · 目标是扣费后平均收益最高')}
-     ${button('reset',t('Reset & redraw ↻','恢复原价并重抽 ↻'),'plain')}</footer>`;
+     ${button('reset',t('New random round · reset prices ↻','随机开新局 · 恢复原价 ↻'),'plain')}</footer>`;
   bindSettings();
   if(game.scene==='lesson')$('#fee').oninput=e=>{
     game.quote=e.target.valueAsNumber;

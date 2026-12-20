@@ -396,3 +396,16 @@ for(const k of [0,1,2]){
   assert.equal(run('terms.budget'),130);
 }
 console.log('PASS · guided choices, spoilers, stable worlds, price puzzle, gate count and missing pound');
+
+// Echo frequencies depend on the observation, never on the hidden gate.
+const echoScreens=[];
+for(let id=0;id<4;id++){
+  run(`start(0,undefined,${id});drawUI()`);
+  go('bet-look');
+  echoScreens.push(go('0'));
+}
+assert.match(echoScreens[0],/10 in 100/);
+assert.match(echoScreens[1],/37 in 100/);
+assert.equal(echoScreens[0],echoScreens[2]);
+assert.equal(echoScreens[1],echoScreens[3]);
+console.log('PASS · identical echo screens for different hidden routes');

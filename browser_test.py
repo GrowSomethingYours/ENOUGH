@@ -35,6 +35,7 @@ def keyboard_story(browser, lang):
         for word in ['Optimal','最优','expected net','期望净收益','59.52%','119.05','£14,800','£17,000','£211.9']:
             assert word not in raw,word
     clean()
+    assert ('随机开局' if lang=='zh' else 'Random start') in page.locator('.draw-note').inner_text()
     key('bet-hold')
     clean()
     assert all(x in page.locator('.test').all_inner_texts()[0] for x in ['80%','90.32%','36.84%'])
@@ -148,6 +149,10 @@ with sync_playwright() as pw:
                         check([w[0]+'?','?'+w[1],w][test])
                     else:
                         check('?' if test==0 else w)
+                    if not stage and test==0:
+                        assert ('37' if j in [1,3] else '10') in page.locator('.signal-risk').inner_text()
+                    else:
+                        assert not page.locator('.signal-risk').count()
                     click('send')
                     assert page.locator('.sibling').count()>0
                     check(w)
@@ -184,6 +189,7 @@ with sync_playwright() as pw:
         page.evaluate('Math.random=()=>0.90')
         click('practice')
         assert page.evaluate('game.practice && game.real===1')
+        assert ('沿用原局' if lang=='zh' else 'Same round') in page.locator('.draw-note').inner_text()
         click('0')
         assert page.locator('[data-go="1"]').is_enabled()
         click('1')

@@ -219,6 +219,12 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
 .test .forecast{display:inline-block;margin-right:5px;font-variant-numeric:tabular-nums;color:#205751}
 .trail details summary:focus-visible,.lenses button:focus-visible{outline:3px solid #d67436;outline-offset:2px}
 @media(max-width:520px){.test .forecast{display:block;margin:1px 0}}
+.draw-note,.signal-risk{background:#e2eee8;color:#174d46;padding:11px 14px;border-radius:10px;font-size:15px}
+.draw-note{display:flex;align-items:center;gap:13px;margin-top:16px}
+.draw-note b{white-space:nowrap;border-right:1px solid #90b7a8;padding-right:13px}
+.draw-note+.grid.mission{margin-top:14px}
+.signal-risk{color:#693915;background:#fff0da;font-size:16px}
+@media(max-width:560px){.draw-note{font-size:13px;padding:9px 10px;gap:9px;margin-top:10px}.draw-note b{padding-right:9px}.signal-risk{font-size:15px}}
 </style></head><body><main id="app"></main><script>
 /* ENGINE */
 /* LAB */

@@ -169,6 +169,14 @@ with sync_playwright() as pw:
         assert '£12,000' in page.locator('.figure').inner_text()
         click('return-gates')
         assert page.evaluate('game.n.budget===0')
+        page.evaluate('featured(1);drawUI()')
+        click('order-one')
+        assert page.evaluate("game.scene==='reading' && game.n.budget===12000")
+        click('hold')
+        assert '£12,000' in page.locator('.figure').inner_text()
+        assert page.evaluate("game.done==='hold' && game.log.length===1")
+        click('return-gates')
+        assert page.evaluate("game.scene==='outcome'")
         count=0
         for stage,worlds in [(1,['00','01','10','11']),(0,['1','1','0','0'])]:
             for j,w in enumerate(worlds):

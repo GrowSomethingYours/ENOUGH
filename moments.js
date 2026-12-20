@@ -41,7 +41,8 @@ function iceAccount(){
   const own=!firstMiss();
   const net=payoff(m,real,'send',m.cost[0]);
   const bet=forecast==null?'':forecast?t('You predicted an open route. ','你猜能通过。'):t('You predicted a blockage. ','你猜会被堵住。');
-  return heading(t('The passage was blocked.','通道堵住了。'),bet+
+  return heading(own?t('You couldn’t change the route.','你改不了这一局。'):t('The passage was blocked.','通道堵住了。'),
+    (own?t('You picked the plan that earns the most on average. Even that plan sometimes loses. ','你已经选了平均最赚的方案。输，是概率的代价。'):'')+bet+
     t('The echo was wrong.','声波把封堵误判成了畅通。'))+
     `<div class="grid mission"><div class="frame">${sectionArt()}</div>
     <section class="box">
@@ -60,36 +61,37 @@ function chooseOrder(){
       '两道门都开才能通过。每道门独立，畅通概率各为 50%。这里的勘测都准确。'))+caseNote()+
     `<div class="grid mission"><div class="frame">${sectionArt()}${oddsBar()}</div>
     <section class="box"><small>${t('Survey budget','勘测预算')} · ${gbp(game.m.budget)}</small>
-      ${button('order-both',t('Check A and B together','一次查两道门')+'<span>'+gbp(cost[2])+'</span>','choice')}
-      ${button('order-one',t('Check A first','逐个查，先查 A')+'<span>'+gbp(cost[0])+'</span>','choice')}
-      <p class="note">${t(`If you start with A, you can decide later whether to spend ${gbp(cost[1])} on B.`,
-        `先查 A，之后再决定要不要花 ${gbp(cost[1])} 查 B。`)}</p>
+      ${button('order-both',t('Check both now','一次查完')+'<span>'+gbp(cost[2])+'</span>','choice')}
+      <p class="note">${t('One order. Both answers immediately. No second decision.','一次付清，马上拿到两道门的结果，不用再纠结查不查。')}</p>
+      ${button('order-one',t('Start with A','逐个查，先查 A')+'<span>'+gbp(cost[0])+'</span>','choice')}
+      <p class="note">${t(`Pay less now. If you still want B’s result, you’ll need another ${gbp(cost[1])}.`,
+        `先少花一点。看完 A 还想知道 B？得再花 ${gbp(cost[1])}。`)}</p>
     </section></div>`;
 }
 function gateImpact(){
-  const both=game.log[0].i===2;
   const cost=game.m.cost;
-  const title=both?t('Gate A was blocked. You’d already paid for B.','A 堵了。你已经付了查 B 的钱。'):
-    t('Gate A was blocked. You could stop right there.','A 堵了。你可以就此停手。');
+  const title=t('Gate A was blocked. You’d already paid for B.','A 堵了。你已经付了查 B 的钱。');
   return `<section class="impact gateBeat">
-    <div class="gates"><b>A　×</b><i></i><b>B　${both?'✓':'?'}</b></div>
+    <div class="gates"><b>A　×</b><i></i><b>B　✓</b></div>
     <h1 tabindex="-1">${title}</h1>
-    <p>${t('Your survey bill','你已花费')} · ${gbp(cost[both?2:0])}</p>
+    <p>${t('Your survey bill','你已花费')} · ${gbp(cost[2])}</p>
     ${button('bill',t('Compare the two bills →','对比两张账单 →'),'secondary')}</section>`;
 }
 function gateBill(){
   const [a,b,both]=game.m.cost;
-  const mark=k=>game.log[0].i===k?t(' · Your choice',' · 你的选择'):'';
-  return heading(t('What did the extra money buy?','多花的钱，买到了什么？'),'')+
-    `<section class="single box">
-    ${line(t('Both gates','联合勘测')+mark(2),gbp(both))}
-    ${line(t('Stop after A','查完 A 就停')+mark(0),gbp(a))}
-    ${big(gbp(both-a))}
-    <p>${t(`That’s the difference on this trip. With A blocked, B cannot reopen the route. You could save its ${gbp(b)} fee plus the premium for a joint survey.`,
-      `这是这次两种查法的差价。A 堵了，知道 B 的结果也走不通。逐个查可以省下查 B 的 ${gbp(b)}，还不用付联合勘测的额外费用。`)}</p>
-    ${button('return-gates',t('Decide what to do →','回到现场做决定 →'))}</section>`;
+  const stopped=game.log[0].i===0;
+  const gap=gbp(both-a);
+  const premium=gbp(both-a-b);
+  const title=stopped?t('What if you’d checked both?','如果刚才一次查完呢？'):t('What if you’d stopped after A?','如果查完 A 就停呢？');
+  return heading(title,'')+`<section class="single box">
+    <small>${stopped?t('You saved','你省下了'):t('You spent an extra','你多花了')}</small>
+    ${big(gap)}
+    <p>${stopped?t('You’d know B was open. But with A blocked, you’d still be staying here.','你会多知道一件事，B 是开的。可 A 堵了，你还是得留在原地。'):
+      t('B was open. Did knowing that get you through A?','B 是开的。知道这一点，能帮你穿过堵住的 A 吗？')}</p>
+    ${line(t('Check B','查 B'),gbp(b))}
+    ${line(t('Joint survey premium','联合勘测加价'),premium)}
+    ${button('return-gates',stopped?t('See my result →','查看本轮结局 →'):t('Decide what to do →','回到现场做决定 →'))}</section>`;
 }
-
 // The two fictional offices issue separate documents. The archive ID is
 // rendered only when the player opens the corresponding record.
 function papers(opened){
@@ -127,9 +129,14 @@ function storyAction(cmd){
   if(stage===1){
     if(cmd==='order-one'||cmd==='order-both'){
       act(cmd==='order-one'?0:2);
-      game.scene='gateImpact';
+      game.scene=cmd==='order-one'?'reading':'gateImpact';
     }else if(cmd==='bill')game.scene='gateBill';
-    else if(cmd==='return-gates')game.scene='reading';
+    else if(cmd==='return-gates')game.scene=game.done?'outcome':'reading';
+    else if(cmd==='hold'&&game.log.length===1&&game.log[0].i===0){
+      act(cmd);
+      revealed.add(game.root);
+      game.scene='gateBill';
+    }
     else return false;
     return true;
   }

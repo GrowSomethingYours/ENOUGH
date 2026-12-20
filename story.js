@@ -232,8 +232,8 @@ function priceReason(){
       `先查 A，遇到封堵（约 ${blocked} 的情况）就能省下查 B 的钱。联合勘测每次都要付两道门的钱，报价得足够低才划算。`);
   }
   const value=gbp(n.cap/n.mass);
-  return t(`Compared with no survey, knowing for sure adds at most ${value} per trip on average. If an echo is available, drilling may need to be cheaper still.`,
-    `钻孔买的是确定性。跟完全不查比，提前知道答案平均每次最多值 ${value}。如果还能选声波，钻孔可能得再便宜些才划算。`);
+  return t(`Drilling tells you the answer in advance. Compared with no survey, that’s worth at most ${value} on average. Above that price, walk away. A cheaper echo can push the price worth paying even lower.`,
+    `钻孔能让你提前知道答案。跟不查相比，这个答案平均最多值 ${value}。报价比这贵，就不值得了。还有更便宜的声波可选，钻孔可能得再降价才轮得到它。`);
 }
 function comparison(n){
   const rows=[[name('send'),n.send],[name('hold'),0],
@@ -413,8 +413,10 @@ function stepNumber(){
   if(game.featured){
     const end=2+game.log.length;
     const receipt=end+(game.forecast==null?2:3);
-    const chosen=game.log.length+3;
-    return stage?{order:1,gateImpact:2,gateBill:3,reading:chosen,outcome:chosen+1,
+    const sequential=game.log[0]?.i===0;
+    const reading=game.log.length+(sequential?1:3);
+    const chosen=reading+Number(sequential&&game.log.length===1&&game.done==='hold');
+    return stage?{order:1,gateImpact:2,gateBill:3,reading,outcome:chosen+1,
       judge:chosen+2,riddle:chosen+3,explain:chosen+4,lesson:chosen+5}[game.scene]:
       {intent:1,survey:2,reading:end,forecast:end+1,account:receipt,judge:receipt+1,
       mirror:receipt+2,lesson:receipt+3}[game.scene];

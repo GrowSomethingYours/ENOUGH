@@ -543,10 +543,14 @@ for(const survey of [null,0,1]){
 for(const mode of ['one','both']){
   run('featured(1)');
   const beat=go('order-'+mode);
-  assert.match(beat,/Gate A was blocked/);
+  if(mode==='both')assert.match(beat,/Gate A was blocked/);
+  else assert.doesNotMatch(beat,/You saved/);
   assert.equal(run('game.n.budget'),mode==='one'?12000:0);
-  assert.match(go('bill'),/£12,000/);
+  const bill=go(mode==='one'?'hold':'bill');
+  for(const amount of ['£12,000','£8,000','£4,000'])assert.ok(bill.includes(amount));
+  assert.equal(run('stepNumber()'),3);
   go('return-gates');
+  assert.equal(run('game.scene'),mode==='one'?'outcome':'reading');
   assert.equal(run('game.log.length'),1);
   assert.equal(run('game.log[0].i'),mode==='one'?0:2);
   assert.equal(run('game.m.worlds[game.real].signals[0]'),'0');
@@ -563,3 +567,7 @@ for(const cmd of ['send','hold','audit']){
   assert.equal(run('lens'),'1');
 }
 console.log('PASS · fixed cases, prediction independence, preserved choices, delayed archive IDs and both bills');
+
+run('featured(1)');go('order-one');go('1');go('hold');
+assert.equal(run('game.scene'),'outcome');
+assert.equal(run('game.n.budget'),4000);

@@ -35,6 +35,8 @@ def keyboard_story(browser, lang):
         for word in ['Optimal','最优','expected net','期望净收益','59.52%','119.05','£14,800','£17,000','£211.9']:
             assert word not in raw,word
     clean()
+    assert ('精选案例' if lang=='zh' else 'Selected case') in page.locator('.draw-note').inner_text()
+    key('reset')
     assert ('随机开局' if lang=='zh' else 'Random start') in page.locator('.draw-note').inner_text()
     assert page.locator('.box button.choice').count()==3
     assert len(set(page.locator('.box button.choice').evaluate_all('xs=>xs.map(x=>getComputedStyle(x).fontSize)')))==1
@@ -77,7 +79,14 @@ def keyboard_story(browser, lang):
     key('next')
     clean()
     key('src-desk')
+    assert 'ICE-047' not in page.locator('main').inner_html()
     key('src-audit')
+    assert page.locator('.paper code').first.inner_text()=='ICE-047'
+    key('src-merge')
+    assert page.locator('.paper code').all_inner_texts()==['ICE-047','ICE-047']
+    key('src-interpret')
+    assert '80%' in page.locator('.answerHead').inner_text()
+    key('src-see?')
     assert '85.71%' in page.locator('.answerHead').inner_text()
     key('src-see0')
     assert '94.12%' in page.locator('.answerHead').inner_text()
@@ -145,6 +154,21 @@ with sync_playwright() as pw:
             actual=page.locator('svg g g text').all_text_contents()
             assert actual==expected,(actual,expected)
             assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
+        click('bet-look')
+        click('0')
+        click('send')
+        assert not page.locator('.ledger,.maths,.sibling').count()
+        assert '90.32%' in page.locator('.figure').inner_text()
+        click('expect-open')
+        assert ('你做对了' if lang=='zh' else 'You chose well') in page.locator('h1').inner_text()
+        assert not page.locator('.maths,.figure').count()
+        click('account')
+        assert '−£64,000' in page.locator('.figure').inner_text()
+        for key in ['judge','mirror','lesson','next','order-both','bill']:
+            click(key)
+        assert '£12,000' in page.locator('.figure').inner_text()
+        click('return-gates')
+        assert page.evaluate('game.n.budget===0')
         count=0
         for stage,worlds in [(1,['00','01','10','11']),(0,['1','1','0','0'])]:
             for j,w in enumerate(worlds):
@@ -289,6 +313,7 @@ with sync_playwright() as pw:
         assert page.evaluate('game.m.budget===0 && game.m.loss===0 && game.m.win===0')
         assert page.locator('[data-go="1"]').is_enabled()
         click('m1')
+        click('reset')
         assert '17,000' in edit()
         for invalid in ['','-1','1.5','10000001']:
             page.locator('[name=win]').fill(invalid)
@@ -342,6 +367,11 @@ with sync_playwright() as pw:
         click('lang')
         for key,amount in [('hold','211.9'),('send','69.05'),('audit','119.05')]:
             choose(key)
+            assert page.locator('main').inner_html().count('ICE-047')==1
+            src('merge')
+            assert page.locator('.converge').count()==1
+            assert not page.locator('.maths,.lenses').count()
+            src('interpret')
             src('see?')
             unseal()
             assert amount in page.locator('.maths').inner_text()

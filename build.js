@@ -9,6 +9,7 @@ const html=read('index.in').replace('/* ENGINE */',()=>read('engine.js'))
                           .replace('/* STRATEGY */',()=>read('strategy.js'))
                           .replace('/* TREE */',()=>read('tree.js'))
                           .replace('/* INTERFACE */',()=>read('interface.js'))
+                          .replace('/* MOMENTS */',()=>read('moments.js'))
                           .replace('/* STORY */',()=>read('story.js'));
 if (require.main===module) fs.writeFileSync(file('ENOUGH.html'),html);
 module.exports=html;

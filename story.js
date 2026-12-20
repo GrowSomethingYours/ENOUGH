@@ -315,6 +315,7 @@ function priceDetails(){
 
 function drawNotice(){
   if(game.log.length||game.done)return '';
+  if(game.featured&&!game.returned)return caseNote();
   const label=game.practice||game.returned?t('Same round','沿用原局'):t('Random start','随机开局');
   const text=game.returned?t('You have seen this result. Practise here or start a fresh round.','你已看过结局。可在这里练习，或随机开新局。'):game.replay?t('Same route, readings and prices. Try a different choice.','这条路线、读数和报价都不变。试试另一种选择。'):game.practice?t('Only the price changed. The route and readings are the same.',
       '只改报价，通道和读数都和上次相同。'):
@@ -323,6 +324,9 @@ function drawNotice(){
   return `<div class="draw-note"><b>${label}</b><span>${text}</span></div>`;
 }
 function iceView(){
+  const special={forecast:predictPassage,impact:iceImpact,account:iceAccount,
+    order:chooseOrder,gateImpact,gateBill}[game.scene];
+  if(special)return special();
   const screens={intent,survey:investigate,reading:investigate,outcome,judge:judgement,mirror,riddle:gateRiddle,explain:gateDebrief,lesson:pricing};
   const view=screens[game.scene]();
   const info=`<p>${oddsText()}</p>${stage?'':line(t('Echo accuracy','声波准确率'),echoAccuracy())}
@@ -398,14 +402,23 @@ function ending(){
 
 
 function sourceScreen(){
-  const view={intro:sourceIntro,desk,reveal:deskResult,trip:tripView,lab:labView,puzzle:missingPound,budget:budgetReveal,ending}[sourcePage]();
-  if(['intro','trip','ending','budget'].includes(sourcePage))return view;
+  const view={intro:sourceIntro,desk,trace:traceSource,merge:mergeSource,reveal:deskResult,trip:tripView,lab:labView,puzzle:missingPound,budget:budgetReveal,ending}[sourcePage]();
+  if(['intro','trip','ending','budget','trace','merge'].includes(sourcePage))return view;
   const links=sourcePage==='lab'&&commitment?srcButton('review',t('Review original choice','回看原题选择')):'';
   return view+`<footer>${srcButton('reset',t('Restart the case','回到原题'))}${links}</footer>`;
 }
 // Optional readings and skipped clues change the length of each path.
 function stepNumber(){
   if(stage===2)return sourceStep;
+  if(game.featured){
+    const end=2+game.log.length;
+    const receipt=end+(game.forecast==null?2:3);
+    const chosen=game.log.length+3;
+    return stage?{order:1,gateImpact:2,gateBill:3,reading:chosen,outcome:chosen+1,
+      judge:chosen+2,riddle:chosen+3,explain:chosen+4,lesson:chosen+5}[game.scene]:
+      {intent:1,survey:2,reading:end,forecast:end+1,account:receipt,judge:receipt+1,
+      mirror:receipt+2,lesson:receipt+3}[game.scene];
+  }
   const first=stage||game.practice?1:2;
   const after=first+game.log.length;
   return {intent:1,survey:first,reading:after,outcome:after+1,judge:after+2,
@@ -435,7 +448,7 @@ function restore(){
   if(!past.length)return;
   if(stage===2&&commitment&&past.at(-1).sourcePage==='desk')deskPractice=true;
   ({stage,game,sourceStep,sourcePage,commitment,lens,expedition,terms,personalTitle,guess}=past.pop());
-  if(!game.done&&revealed.has(game.root))game.returned=true;
+  if(revealed.has(game.root)&&!game.done)game.returned=true;
   if(expedition&&!expedition.done&&revealed.has(expedition.root))expedition.practice=true;
 }
 function drawUI(){
@@ -449,7 +462,12 @@ function drawUI(){
     if(sourcePage==='budget')bindBudgetReveal();
     return;
   }
-  $('#app').innerHTML=header+iceView()+
+  const content=iceView();
+  if(['impact','gateImpact'].includes(game.scene)){
+    $('#app').innerHTML=header+content;
+    return;
+  }
+  $('#app').innerHTML=header+content+
     `<footer>${t('Fictional expedition · Aim for the highest average return after fees','虚构探险 · 目标是扣费后平均收益最高')}
      ${button('reset',t('New random round · reset prices ↻','随机开新局 · 恢复原价 ↻'),'plain')}</footer>`;
   if($('#settings'))bindSettings();
@@ -470,6 +488,7 @@ function advance(cmd){
     return;
   }
   remember();
+  if(stage!==2&&game.featured&&storyAction(cmd))return;
   if(stage===2&&(cmd.startsWith('guess')||cmd.startsWith('src-')))sourceStep++;
   if(cmd.startsWith('guess')){
     guess=Number(cmd.slice(5));
@@ -484,8 +503,8 @@ function advance(cmd){
     game.replay=true;
   }else if(cmd==='practice')start(stage,game.quote,game.real,game.m);
   else if(cmd==='reset')start(stage);
-  else if(cmd==='next'){if(stage===1)stage=2;else start(1);}
-  else if(/^m[012]$/.test(cmd)){if(cmd==='m2')stage=2;else start(Number(cmd[1]));}
+  else if(cmd==='next'){if(stage===1)stage=2;else if(game.featured)featured(1);else start(1);}
+  else if(/^m[012]$/.test(cmd)){if(cmd==='m2')stage=2;else featured(Number(cmd[1]));}
   else if(cmd.startsWith('bet-')){
     game.intent=cmd.slice(4);
     game.scene='survey';
@@ -518,5 +537,5 @@ $('#app').addEventListener('click',e=>{
   if(reopen)$('.tools').open=true;
 
 });
-start(0);
+featured(0);
 drawUI();

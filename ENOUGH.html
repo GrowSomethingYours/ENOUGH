@@ -274,6 +274,35 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
 .journey small,.ending small{display:block;margin-bottom:5px}.why{margin:14px 0}
 .ending h2{line-height:1.3;margin:25px 0}.ending .secondary{width:100%}
 .wrapup{max-width:570px;margin:20px auto}.wrapup .primary{width:100%;margin:12px 0}
+.impact{min-height:clamp(440px,72vh,760px);margin:22px 0;padding:clamp(16px,4vw,52px);border-radius:22px;background:radial-gradient(ellipse at top,#214e55,#08272f 78%);text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#e0f6f2}
+.impact h1{outline:none;color:#fff9e9;font-size:clamp(34px,5vw,65px);line-height:1.18;max-width:870px;margin:26px auto}
+.impact p{color:#edca96}.impact .secondary{color:#d6f6ee;border:1px solid #87aea9;background:transparent;margin-top:22px}
+.impact .secondary:hover{background:#1b4f57}.pulseLine{width:min(380px,90%);height:46px;background:#f3ae71;clip-path:polygon(0 49%,35% 49%,39% 31%,43% 69%,49% 0,55% 100%,60% 50%,100% 50%,100% 54%,61% 54%,55% 100%,49% 14%,43% 80%,39% 40%,35% 54%,0 54%)}
+.gates{display:flex;align-items:center;width:min(390px,100%);gap:12px}.gates b{border:1px solid #76c7bb;padding:12px 16px;border-radius:8px;font-size:21px;white-space:nowrap}.gates b:first-child{color:#ffb88a;border-color:#ffb88a}.gates i{height:2px;flex:1;background:#86b3ae}
+.papers{display:grid;grid-template-columns:1fr 1fr;gap:5%;width:min(100%,520px);margin:18px auto;text-align:left}
+.paper{background:#fff9e9;border-top:6px solid #edb16d;color:#0c393f;padding:clamp(10px,2.2vw,26px);box-shadow:0 5px 22px #001b2220;min-width:0;border-radius:4px}
+.paper:nth-child(2){border-color:#81c8bf;background:#eaf3ee}
+.paper small{font-size:clamp(10px,1.2vw,13px);color:#3b615f;letter-spacing:.04em;display:block;min-height:2.7em}
+.paper strong{display:block;font-family:Georgia,serif;font-size:clamp(16px,2.1vw,26px);margin:8px 0}
+.ink{height:34px;background:repeating-linear-gradient(#b2c4bb 0 2px,transparent 2px 10px);margin:17px 0;clip-path:polygon(0 0,100% 0,100% 70%,57% 70%,57% 100%,0 100%)}
+.paper code{display:block;letter-spacing:.05em;font-size:clamp(13px,1.5vw,20px);font-weight:bold;color:#8a411c}
+.mergeBeat .papers{margin:0}.converge{width:min(100%,520px);display:block;overflow:visible}
+.converge path{stroke:#86dac9;stroke-width:2.5;fill:none;stroke-linecap:round}.converge circle{fill:#ffbc86}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes surface{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ .converge path{stroke-dasharray:1;animation:trace .78s .3s ease-in-out both}
+ .converge .stem{animation-delay:1.05s;animation-duration:.25s}
+ .converge circle{animation:surface .25s 1.25s both}
+ .impact h1{animation:surface .38s .25s both}
+ .mergeBeat h1{animation-delay:1.65s}
+ .impact .secondary{animation:surface .3s .85s both}
+ .mergeBeat .secondary{animation-delay:2.15s}
+ .impact .secondary:focus{animation:none}
+}
+@media(max-width:500px){.impact{margin-top:14px}.gates b{padding:9px;font-size:16px}.paper small{min-height:3em}}
+html[lang=zh] .impact h1{font-size:clamp(24px,5vw,58px);line-height:1.34;text-wrap:balance}
+@media(max-width:520px){html[lang=zh] .gateBeat h1{word-break:normal}}
 </style></head><body><main id="app"></main><script>
 'use strict';
 // A row is a possible world including every potential signal, even noisy ones.
@@ -440,16 +469,15 @@ function sourceMap([a,b,origin]){
 }
 function desk(){
   const p=pilot;
-  return heading(t('Would you trust both reports?','两份报告都看好，你信吗？'),
-    t('Fixed case · Two reports back an ice station trial. Did they use the same ice core reading?',
-      '固定谜题 · 两份报告都支持冰站试验，但可能引用了同一次冰芯观测。'))+
+  return heading(t('Would you approve the trial?','你会批准试验吗？'),
+    t('Selected case · Two teams sent their verdicts. Make your call before the archive opens.',
+      '精选案例 · 两个团队都交来了结论。档案解封前，先做一次选择。'))+
     `<div class="grid challenge"><section class="answerHead">
-    ${sourceMap(['1','1','?'])}
-
+    ${papers(0)}
     ${line(t('Each report’s accuracy','每份报告的准确率'),p.accuracy+'%')}</section>
     <section class="box"><h2>${t('£50 left','还剩 £50')}</h2>
-    <p>${t('The reports cost £20 and £60. An audit would use your last £50 to check whether they shared a reading.',
-      '两份报告已花掉 £20 和 £60。剩下的 £50 刚好够核查它们是否来自同一次观测。')}</p>
+    <p>${t('You paid £20 and £60 for the reports. You can spend the last £50 to verify their records.',
+      '两份报告分别花了 £20 和 £60。你可以用最后的 £50 核对原始记录。')}</p>
     ${srcButton('send',labAction('send')+'<span>+£1,000 / −£5,000</span>','choice')}
     ${srcButton('hold',labAction('hold')+'<span>£0</span>','choice')}
     ${srcButton('audit',labAction(2)+'<span>£50</span>','choice')}
@@ -482,12 +510,12 @@ function deskResult(){
     t('The audit lets you act on two separate readings and walk away from a copy.',
       '查完来源，你可以在两次独立观测都看好时行动，同源时放弃。');
   return heading(t('Would the source change your decision?','来源不同，你会改主意吗？'),
-    t('No payment yet. Try all three scenarios. Both reports stay positive.','先别付钱，切换三种假设看看。两份报告仍然都看好。'))+
+    t('Both teams used ICE-047. Compare that case with two independent readings. Your prediction was free.','两队都引用了 ICE-047。试试改成两次独立观测，看看结论会不会变。刚才的预判不扣钱。'))+
     `<div class="grid challenge"><section class="answerHead">
     ${sourceMap(['1','1',lens])}
     <div class="lenses">${['?','0','1'].map(k=>`<button data-go="src-see${k}" aria-pressed="${k===lens}">${srcLabel(k)}</button>`).join('')}</div>
     ${line(t('Chance of success','成功概率'),prob2(card.good/card.mass))}</section>
-    <section class="box"><small>${t('Hypothetical · no charge','假设情景 · 未扣费')}</small>
+    <section class="box"><small>${t('Your prediction','你的预判')} · ${label}</small>
     <h2>${branch?(lens==='0'?t('If independent, start the trial.','如果是独立观测，就启动试验。'):t('If shared, walk away.','如果是同一次观测，就放弃。')):
       t('If the source is unknown, check it first.','如果还不知道来源，就先核查。')}</h2>
     <p>${why}</p>
@@ -596,8 +624,8 @@ function sourceIntro(){
       ${big(gbp(pilot.budget))}
       <p>${t('Spend this budget on evidence. Success earns £1,000. Failure costs £5,000. Walking away pays £0. You always pay for evidence.',
         '这是你能花在调查上的钱。试验成功赚 £1,000，失败亏 £5,000，放弃得 £0。调查费照扣。')}</p>
-      <p>${t('The question is still how much information is worth. This time you can check where it came from.',
-        '这次你仍要判断信息值多少钱。你还可以花钱查清信息从哪儿来。')}</p>
+      <p>${t('Two teams have filed reports. How much would you spend before deciding?',
+        '两个团队交来了报告。做决定前，你愿意花多少钱了解情况？')}</p>
       ${srcButton('desk',t('Open the two reports →','打开两份报告 →'),'primary')}</section>`;
 }
 function tripView(){
@@ -646,12 +674,16 @@ function sourceCommand(action){
   else if(action==='ending')sourcePage='ending';
   else if(action==='restart'){
     sourceStep=1;sourcePage='intro';expedition=commitment=null;
-    personalTitle='';terms={...pilot};deskPractice=true;start(0);
+    personalTitle='';terms={...pilot};deskPractice=true;featured(0);
   }
   else if(action==='lab')sourcePage='lab';
   else if(action==='review'&&commitment)sourcePage='reveal';
   else if(sourcePage==='desk'&&['send','hold','audit'].includes(action)){
-    commitment=action; lens='?'; sourcePage='reveal';
+    commitment=action; lens='1'; sourcePage='trace';
+  }else if(sourcePage==='trace'&&action==='merge'){
+    sourcePage='merge';
+  }else if(sourcePage==='merge'&&action==='interpret'){
+    sourcePage='reveal';
   }else if(sourcePage==='reveal'&&action.startsWith('see'))lens=action.slice(3);
   else if(['play','again','custom'].includes(action)){
     const p=action==='play'?pilot:action==='again'?expedition.params:terms;
@@ -1343,6 +1375,157 @@ function bindSettings(){
 }
 
 'use strict';
+// Handpicked rows are fixed before the first click. The solver still sees
+// the complete prior. Random rounds never enter these scenes.
+function featured(i){
+  const id=missions()[i].worlds.findIndex(w=>i===0?
+    !w.safe&&w.signals[0]==='1':w.gates==='01');
+  if(id<0)throw Error('Missing featured row');
+  start(i,undefined,id);
+  game.featured=true;
+  game.practice=false;
+  game.scene=i?'order':'intent';
+}
+function caseNote(){
+  return `<div class="draw-note"><b>${t('Selected case','精选案例')}</b><span>${t(
+    'This fictional round is fixed in advance. The odds describe all trips. Choose a random round below for free play.',
+    '这局是预先选好的虚构案例。概率来自全部情形。想自由试玩，可在下方随机开局。')}</span></div>`;
+}
+function predictPassage(){
+  const {n,pending}=game;
+  return heading(t('Will the passage be open?','你觉得这次能通过吗？'),
+    t('Your decision is locked in. This prediction has no effect on your score.','已经记下你的决定。猜猜结果，这一步不计分。'))+
+    `<section class="single box">
+      <small>${t('Your decision','你的决定')} · ${name(pending)}</small>
+      ${big(prob2(n.good/n.mass))}
+      <p>${t('Chance of an open route with the evidence you have.','这是根据你现在的线索算出的通行概率。')}</p>
+      ${button('expect-open',t('I think it’s open','我猜能通过'),'choice')}
+      ${button('expect-block',t('I think it’s blocked','我猜会被堵住'),'choice')}
+    </section>`;
+}
+function iceImpact(){
+  const own=!firstMiss();
+  const title=own?t('You chose well. You still lost.','你做对了。<wbr>但你还是输了。'):
+    t('Even the best plan lost on this trip.','这一次，最划算的方案也输了。');
+  return `<section class="impact iceBeat"><div class="pulseLine" aria-hidden="true"></div>
+    <h1 tabindex="-1">${title}</h1>
+    ${button('account',t('See what happened →','看看发生了什么 →'),'secondary')}</section>`;
+}
+function iceAccount(){
+  const {root,m,real,done,forecast}=game;
+  const echo=root.choices[0].children.get(m.worlds[real].signals[0]);
+  const own=!firstMiss();
+  const net=payoff(m,real,'send',m.cost[0]);
+  const bet=forecast==null?'':forecast?t('You predicted an open route. ','你猜能通过。'):t('You predicted a blockage. ','你猜会被堵住。');
+  return heading(t('The passage was blocked.','通道堵住了。'),bet+
+    t('The echo was wrong.','声波把封堵误判成了畅通。'))+
+    `<div class="grid mission"><div class="frame">${sectionArt()}</div>
+    <section class="box">
+      <small>${t('Your trip','你的实际结局')} · ${name(done)}</small>${receiptFor(real)}
+      ${own?'':`<p class="why">${t(`For comparison, buying the echo and sending would have returned ${gbp(net)} on the very same route. Your own result above is unchanged.`,
+        `对照演示：同一条路线，先听声波再出发会得到 ${gbp(net)}。上方保留的是你自己的结果。`)}</p>`}
+      <p>${t(`Among ${echo.mass} trips with an open echo, ${echo.good} get through. Choosing to send makes sense in advance, even though this was one of the ${echo.mass-echo.good} failures.`,
+        `在声波报畅通的 ${echo.mass} 次里，${echo.good} 次能通过。当时出发划算，但这局恰好是另外 ${echo.mass-echo.good} 次中的一次。`)}</p>
+      ${button('judge',t('Review my decision →','复盘我的选择 →'))}
+    </section></div>`+maths(verdict()+lesson());
+}
+function chooseOrder(){
+  const {cost}=game.m;
+  return heading(t('One survey or one gate at a time?','一次查完，还是逐个查？'),
+    t('Both gates must be open. Each has an independent 50% chance. All readings here are exact.',
+      '两道门都开才能通过。每道门独立，畅通概率各为 50%。这里的勘测都准确。'))+caseNote()+
+    `<div class="grid mission"><div class="frame">${sectionArt()}${oddsBar()}</div>
+    <section class="box"><small>${t('Survey budget','勘测预算')} · ${gbp(game.m.budget)}</small>
+      ${button('order-both',t('Check A and B together','一次查两道门')+'<span>'+gbp(cost[2])+'</span>','choice')}
+      ${button('order-one',t('Check A first','逐个查，先查 A')+'<span>'+gbp(cost[0])+'</span>','choice')}
+      <p class="note">${t(`If you start with A, you can decide later whether to spend ${gbp(cost[1])} on B.`,
+        `先查 A，之后再决定要不要花 ${gbp(cost[1])} 查 B。`)}</p>
+    </section></div>`;
+}
+function gateImpact(){
+  const both=game.log[0].i===2;
+  const cost=game.m.cost;
+  const title=both?t('Gate A was blocked. You’d already paid for B.','A 堵了。你已经付了查 B 的钱。'):
+    t('Gate A was blocked. You could stop right there.','A 堵了。你可以就此停手。');
+  return `<section class="impact gateBeat">
+    <div class="gates"><b>A　×</b><i></i><b>B　${both?'✓':'?'}</b></div>
+    <h1 tabindex="-1">${title}</h1>
+    <p>${t('Your survey bill','你已花费')} · ${gbp(cost[both?2:0])}</p>
+    ${button('bill',t('Compare the two bills →','对比两张账单 →'),'secondary')}</section>`;
+}
+function gateBill(){
+  const [a,b,both]=game.m.cost;
+  const mark=k=>game.log[0].i===k?t(' · Your choice',' · 你的选择'):'';
+  return heading(t('What did the extra money buy?','多花的钱，买到了什么？'),'')+
+    `<section class="single box">
+    ${line(t('Both gates','联合勘测')+mark(2),gbp(both))}
+    ${line(t('Stop after A','查完 A 就停')+mark(0),gbp(a))}
+    ${big(gbp(both-a))}
+    <p>${t(`That’s the difference on this trip. With A blocked, B cannot reopen the route. You could save its ${gbp(b)} fee plus the premium for a joint survey.`,
+      `这是这次两种查法的差价。A 堵了，知道 B 的结果也走不通。逐个查可以省下查 B 的 ${gbp(b)}，还不用付联合勘测的额外费用。`)}</p>
+    ${button('return-gates',t('Decide what to do →','回到现场做决定 →'))}</section>`;
+}
+
+// The two fictional offices issue separate documents. The archive ID is
+// rendered only when the player opens the corresponding record.
+function papers(opened){
+  const card=i=>`<article class="paper">
+    <small>${i?t('B / Field review','B / 现场评估'):t('A / Ice laboratory','A / 冰芯实验室')}</small>
+    <strong>${i?t('Proceed','建议启动'):t('Favourable','看好试验')}</strong>
+    <div class="ink" aria-hidden="true"></div>
+    <code>${i<opened?'ICE-047':t('ID sealed','编号封存')}</code></article>`;
+  return `<div class="papers">${card(0)}${card(1)}</div>`;
+}
+function traceSource(){
+  return heading(t('What did each team measure?','两个团队各自测了什么？'),
+    t('Your choice is recorded. The archive has released the original observation IDs.',
+      '你的决定已记录。现在可以核对两份报告引用的原始观测编号。'))+
+    `<section class="single box"><small>${t('You chose','你选择了')} · ${labAction(commitment==='audit'?2:commitment)}</small>
+    ${papers(1)}${srcButton('merge',t('Unseal report B →','查看报告 B 的编号 →'),'primary')}</section>`;
+}
+function mergeSource(){
+  return `<section class="impact mergeBeat">
+    ${papers(2)}
+    <svg class="converge" viewBox="0 0 400 94" aria-hidden="true">
+      <path pathLength="1" d="M95 0 V16 Q95 36 115 36 H180 Q200 36 200 56"/>
+      <path pathLength="1" d="M305 0 V16 Q305 36 285 36 H220 Q200 36 200 56"/>
+      <path class="stem" pathLength="1" d="M200 56 V82"/>
+      <circle cx="200" cy="82" r="6"/>
+    </svg>
+    <h1 tabindex="-1">${t('Two reports. One observation.','你以为有两份证据。<wbr>其实只有一份。')}</h1>
+    ${srcButton('interpret',t('What does that change? →','这改变了什么？ →'),'secondary')}
+  </section>`;
+}
+
+
+// The reveal never replaces a purchase or a terminal action.
+function storyAction(cmd){
+  if(stage===1){
+    if(cmd==='order-one'||cmd==='order-both'){
+      act(cmd==='order-one'?0:2);
+      game.scene='gateImpact';
+    }else if(cmd==='bill')game.scene='gateBill';
+    else if(cmd==='return-gates')game.scene='reading';
+    else return false;
+    return true;
+  }
+  if(cmd==='account'){game.scene='account';return true;}
+  if(cmd==='send'||cmd==='hold'){
+    game.pending=cmd;
+    if(game.n.good>0&&game.n.good<game.n.mass){
+      game.scene='forecast';
+      return true;
+    }
+  }else if(cmd==='expect-open'||cmd==='expect-block'){
+    game.forecast=cmd==='expect-open';
+  }else return false;
+  act(game.pending);
+  revealed.add(game.root);
+  game.scene='impact';
+  return true;
+}
+
+'use strict';
 // A scene describes one question. No recommendations are built until the
 // player has made a final decision. Undo snapshots share immutable solver nodes.
 const button=(key,text,style='primary')=>`<button class="${style}" data-go="${key}">${text}</button>`;
@@ -1659,6 +1842,7 @@ function priceDetails(){
 
 function drawNotice(){
   if(game.log.length||game.done)return '';
+  if(game.featured&&!game.returned)return caseNote();
   const label=game.practice||game.returned?t('Same round','沿用原局'):t('Random start','随机开局');
   const text=game.returned?t('You have seen this result. Practise here or start a fresh round.','你已看过结局。可在这里练习，或随机开新局。'):game.replay?t('Same route, readings and prices. Try a different choice.','这条路线、读数和报价都不变。试试另一种选择。'):game.practice?t('Only the price changed. The route and readings are the same.',
       '只改报价，通道和读数都和上次相同。'):
@@ -1667,6 +1851,9 @@ function drawNotice(){
   return `<div class="draw-note"><b>${label}</b><span>${text}</span></div>`;
 }
 function iceView(){
+  const special={forecast:predictPassage,impact:iceImpact,account:iceAccount,
+    order:chooseOrder,gateImpact,gateBill}[game.scene];
+  if(special)return special();
   const screens={intent,survey:investigate,reading:investigate,outcome,judge:judgement,mirror,riddle:gateRiddle,explain:gateDebrief,lesson:pricing};
   const view=screens[game.scene]();
   const info=`<p>${oddsText()}</p>${stage?'':line(t('Echo accuracy','声波准确率'),echoAccuracy())}
@@ -1742,14 +1929,23 @@ function ending(){
 
 
 function sourceScreen(){
-  const view={intro:sourceIntro,desk,reveal:deskResult,trip:tripView,lab:labView,puzzle:missingPound,budget:budgetReveal,ending}[sourcePage]();
-  if(['intro','trip','ending','budget'].includes(sourcePage))return view;
+  const view={intro:sourceIntro,desk,trace:traceSource,merge:mergeSource,reveal:deskResult,trip:tripView,lab:labView,puzzle:missingPound,budget:budgetReveal,ending}[sourcePage]();
+  if(['intro','trip','ending','budget','trace','merge'].includes(sourcePage))return view;
   const links=sourcePage==='lab'&&commitment?srcButton('review',t('Review original choice','回看原题选择')):'';
   return view+`<footer>${srcButton('reset',t('Restart the case','回到原题'))}${links}</footer>`;
 }
 // Optional readings and skipped clues change the length of each path.
 function stepNumber(){
   if(stage===2)return sourceStep;
+  if(game.featured){
+    const end=2+game.log.length;
+    const receipt=end+(game.forecast==null?2:3);
+    const chosen=game.log.length+3;
+    return stage?{order:1,gateImpact:2,gateBill:3,reading:chosen,outcome:chosen+1,
+      judge:chosen+2,riddle:chosen+3,explain:chosen+4,lesson:chosen+5}[game.scene]:
+      {intent:1,survey:2,reading:end,forecast:end+1,account:receipt,judge:receipt+1,
+      mirror:receipt+2,lesson:receipt+3}[game.scene];
+  }
   const first=stage||game.practice?1:2;
   const after=first+game.log.length;
   return {intent:1,survey:first,reading:after,outcome:after+1,judge:after+2,
@@ -1779,7 +1975,7 @@ function restore(){
   if(!past.length)return;
   if(stage===2&&commitment&&past.at(-1).sourcePage==='desk')deskPractice=true;
   ({stage,game,sourceStep,sourcePage,commitment,lens,expedition,terms,personalTitle,guess}=past.pop());
-  if(!game.done&&revealed.has(game.root))game.returned=true;
+  if(revealed.has(game.root)&&!game.done)game.returned=true;
   if(expedition&&!expedition.done&&revealed.has(expedition.root))expedition.practice=true;
 }
 function drawUI(){
@@ -1793,7 +1989,12 @@ function drawUI(){
     if(sourcePage==='budget')bindBudgetReveal();
     return;
   }
-  $('#app').innerHTML=header+iceView()+
+  const content=iceView();
+  if(['impact','gateImpact'].includes(game.scene)){
+    $('#app').innerHTML=header+content;
+    return;
+  }
+  $('#app').innerHTML=header+content+
     `<footer>${t('Fictional expedition · Aim for the highest average return after fees','虚构探险 · 目标是扣费后平均收益最高')}
      ${button('reset',t('New random round · reset prices ↻','随机开新局 · 恢复原价 ↻'),'plain')}</footer>`;
   if($('#settings'))bindSettings();
@@ -1814,6 +2015,7 @@ function advance(cmd){
     return;
   }
   remember();
+  if(stage!==2&&game.featured&&storyAction(cmd))return;
   if(stage===2&&(cmd.startsWith('guess')||cmd.startsWith('src-')))sourceStep++;
   if(cmd.startsWith('guess')){
     guess=Number(cmd.slice(5));
@@ -1828,8 +2030,8 @@ function advance(cmd){
     game.replay=true;
   }else if(cmd==='practice')start(stage,game.quote,game.real,game.m);
   else if(cmd==='reset')start(stage);
-  else if(cmd==='next'){if(stage===1)stage=2;else start(1);}
-  else if(/^m[012]$/.test(cmd)){if(cmd==='m2')stage=2;else start(Number(cmd[1]));}
+  else if(cmd==='next'){if(stage===1)stage=2;else if(game.featured)featured(1);else start(1);}
+  else if(/^m[012]$/.test(cmd)){if(cmd==='m2')stage=2;else featured(Number(cmd[1]));}
   else if(cmd.startsWith('bet-')){
     game.intent=cmd.slice(4);
     game.scene='survey';
@@ -1862,7 +2064,7 @@ $('#app').addEventListener('click',e=>{
   if(reopen)$('.tools').open=true;
 
 });
-start(0);
+featured(0);
 drawUI();
 
 </script></body></html>

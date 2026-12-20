@@ -119,6 +119,7 @@ run(fs.readFileSync(require.resolve('./report-ui'),'utf8'));
 run(fs.readFileSync(require.resolve('./strategy'),'utf8'));
 run(fs.readFileSync(require.resolve('./tree'),'utf8'));
 run(fs.readFileSync(require.resolve('./interface'),'utf8'));
+run(fs.readFileSync(require.resolve('./moments'),'utf8'));
 run(fs.readFileSync(require.resolve('./story'),'utf8'));
 let reveals=0;
 function checkGates(gates){
@@ -270,6 +271,10 @@ assert.match(select('#app').innerHTML,/src-desk/);
 run("sourceCommand('desk');drawUI()");
 assert.doesNotMatch(select('#app').innerHTML,/Best first move|59.52|119.05|id="terms"/);
 run("sourceCommand('audit');drawUI()");
+assert.equal(select('#app').innerHTML.split('ICE-047').length-1,1);
+run("sourceCommand('merge');drawUI()");
+assert.equal(select('#app').innerHTML.split('ICE-047').length-1,2);
+run("sourceCommand('interpret');drawUI()");
 assert.match(select('#app').innerHTML,/59.52%/);
 assert.match(select('#app').innerHTML,/119.05/);
 run("sourceCommand('play');drawUI()");
@@ -397,7 +402,7 @@ for(const key of ['src-hold','src-send','src-audit']){
   const restored=go('back');
   assert.doesNotMatch(restored,/119\.05|59\.52|94\.12|policy|id="terms"/);
 }
-go('src-audit');go('src-play');go('src-decide');go('src-stop');go('src-puzzle');
+go('src-audit');go('src-merge');go('src-interpret');go('src-play');go('src-decide');go('src-stop');go('src-puzzle');
 for(const k of [0,1,2]){
   run(`advance('guess${k}')`);
   assert.equal(run('puzzleAnswer().includes("Solved.")'),k===1);
@@ -507,3 +512,54 @@ run("expedition=beginTrip({...pilot,a:55,b:5},0.05);takeStep(expedition,'hold')"
 assert.doesNotMatch(run('tripResult(expedition)'),/A is cheaper|£39 per trial/);
 assert.doesNotMatch(run('ending()'),/id="terms"|id="policy"/);
 console.log('PASS · visible reasons, personalised paths, custom prices and an ending independent of the lab');
+
+// Featured rows stay fixed before and after a prediction. A losing payout
+// alone must never earn the "chose well" line. No early explanation in markup.
+run('zh=false');
+for(const survey of [null,0,1]){
+  for(const decision of ['send','hold']){
+    for(const prediction of ['expect-open','expect-block']){
+      run('featured(0)');
+      const opening=go('bet-look');
+      assert.match(opening,/Selected case/);
+      assert.equal(run('game.real'),2);
+      if(survey!=null)go(String(survey));
+      let impact=go(decision);
+      if(survey!==1){
+        assert.doesNotMatch(impact,/£64,000|chose well|best plan|ledger/);
+        impact=go(prediction);
+      }
+      assert.equal(run('game.real'),2);
+      assert.equal(run('game.done'),decision);
+      assert.equal(impact.includes('You chose well'),survey===0&&decision==='send');
+      assert.doesNotMatch(impact,/class="maths"|ledger|£14,800/);
+      const net=run('cashAt(game.real)');
+      assert.equal(net,(decision==='send'?-60000:0)-(survey==null?0:ice.cost[survey]));
+      assert.match(go('account'),/−£64,000/);
+      assert.equal(run('cashAt(game.real)'),net);
+    }
+  }
+}
+for(const mode of ['one','both']){
+  run('featured(1)');
+  const beat=go('order-'+mode);
+  assert.match(beat,/Gate A was blocked/);
+  assert.equal(run('game.n.budget'),mode==='one'?12000:0);
+  assert.match(go('bill'),/£12,000/);
+  go('return-gates');
+  assert.equal(run('game.log.length'),1);
+  assert.equal(run('game.log[0].i'),mode==='one'?0:2);
+  assert.equal(run('game.m.worlds[game.real].signals[0]'),'0');
+}
+for(const cmd of ['send','hold','audit']){
+  run("stage=2;sourcePage='desk';commitment=null;drawUI()");
+  assert.doesNotMatch(select('#app').innerHTML,/ICE-047|converge|94\.12/);
+  assert.equal(go('src-'+cmd).split('ICE-047').length-1,1);
+  const joined=go('src-merge');
+  assert.equal(joined.split('ICE-047').length-1,2);
+  assert.doesNotMatch(joined,/94\.12|119\.05|class="maths"/);
+  assert.match(go('src-interpret'),/80%/);
+  assert.equal(run('commitment'),cmd);
+  assert.equal(run('lens'),'1');
+}
+console.log('PASS · fixed cases, prediction independence, preserved choices, delayed archive IDs and both bills');

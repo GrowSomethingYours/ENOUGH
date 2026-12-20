@@ -32,16 +32,15 @@ function sourceMap([a,b,origin]){
 }
 function desk(){
   const p=pilot;
-  return heading(t('Would you trust both reports?','两份报告都看好，你信吗？'),
-    t('Fixed case · Two reports back an ice station trial. Did they use the same ice core reading?',
-      '固定谜题 · 两份报告都支持冰站试验，但可能引用了同一次冰芯观测。'))+
+  return heading(t('Would you approve the trial?','你会批准试验吗？'),
+    t('Selected case · Two teams sent their verdicts. Make your call before the archive opens.',
+      '精选案例 · 两个团队都交来了结论。档案解封前，先做一次选择。'))+
     `<div class="grid challenge"><section class="answerHead">
-    ${sourceMap(['1','1','?'])}
-
+    ${papers(0)}
     ${line(t('Each report’s accuracy','每份报告的准确率'),p.accuracy+'%')}</section>
     <section class="box"><h2>${t('£50 left','还剩 £50')}</h2>
-    <p>${t('The reports cost £20 and £60. An audit would use your last £50 to check whether they shared a reading.',
-      '两份报告已花掉 £20 和 £60。剩下的 £50 刚好够核查它们是否来自同一次观测。')}</p>
+    <p>${t('You paid £20 and £60 for the reports. You can spend the last £50 to verify their records.',
+      '两份报告分别花了 £20 和 £60。你可以用最后的 £50 核对原始记录。')}</p>
     ${srcButton('send',labAction('send')+'<span>+£1,000 / −£5,000</span>','choice')}
     ${srcButton('hold',labAction('hold')+'<span>£0</span>','choice')}
     ${srcButton('audit',labAction(2)+'<span>£50</span>','choice')}
@@ -74,12 +73,12 @@ function deskResult(){
     t('The audit lets you act on two separate readings and walk away from a copy.',
       '查完来源，你可以在两次独立观测都看好时行动，同源时放弃。');
   return heading(t('Would the source change your decision?','来源不同，你会改主意吗？'),
-    t('No payment yet. Try all three scenarios. Both reports stay positive.','先别付钱，切换三种假设看看。两份报告仍然都看好。'))+
+    t('Both teams used ICE-047. Compare that case with two independent readings. Your prediction was free.','两队都引用了 ICE-047。试试改成两次独立观测，看看结论会不会变。刚才的预判不扣钱。'))+
     `<div class="grid challenge"><section class="answerHead">
     ${sourceMap(['1','1',lens])}
     <div class="lenses">${['?','0','1'].map(k=>`<button data-go="src-see${k}" aria-pressed="${k===lens}">${srcLabel(k)}</button>`).join('')}</div>
     ${line(t('Chance of success','成功概率'),prob2(card.good/card.mass))}</section>
-    <section class="box"><small>${t('Hypothetical · no charge','假设情景 · 未扣费')}</small>
+    <section class="box"><small>${t('Your prediction','你的预判')} · ${label}</small>
     <h2>${branch?(lens==='0'?t('If independent, start the trial.','如果是独立观测，就启动试验。'):t('If shared, walk away.','如果是同一次观测，就放弃。')):
       t('If the source is unknown, check it first.','如果还不知道来源，就先核查。')}</h2>
     <p>${why}</p>
@@ -188,8 +187,8 @@ function sourceIntro(){
       ${big(gbp(pilot.budget))}
       <p>${t('Spend this budget on evidence. Success earns £1,000. Failure costs £5,000. Walking away pays £0. You always pay for evidence.',
         '这是你能花在调查上的钱。试验成功赚 £1,000，失败亏 £5,000，放弃得 £0。调查费照扣。')}</p>
-      <p>${t('The question is still how much information is worth. This time you can check where it came from.',
-        '这次你仍要判断信息值多少钱。你还可以花钱查清信息从哪儿来。')}</p>
+      <p>${t('Two teams have filed reports. How much would you spend before deciding?',
+        '两个团队交来了报告。做决定前，你愿意花多少钱了解情况？')}</p>
       ${srcButton('desk',t('Open the two reports →','打开两份报告 →'),'primary')}</section>`;
 }
 function tripView(){
@@ -238,12 +237,16 @@ function sourceCommand(action){
   else if(action==='ending')sourcePage='ending';
   else if(action==='restart'){
     sourceStep=1;sourcePage='intro';expedition=commitment=null;
-    personalTitle='';terms={...pilot};deskPractice=true;start(0);
+    personalTitle='';terms={...pilot};deskPractice=true;featured(0);
   }
   else if(action==='lab')sourcePage='lab';
   else if(action==='review'&&commitment)sourcePage='reveal';
   else if(sourcePage==='desk'&&['send','hold','audit'].includes(action)){
-    commitment=action; lens='?'; sourcePage='reveal';
+    commitment=action; lens='1'; sourcePage='trace';
+  }else if(sourcePage==='trace'&&action==='merge'){
+    sourcePage='merge';
+  }else if(sourcePage==='merge'&&action==='interpret'){
+    sourcePage='reveal';
   }else if(sourcePage==='reveal'&&action.startsWith('see'))lens=action.slice(3);
   else if(['play','again','custom'].includes(action)){
     const p=action==='play'?pilot:action==='again'?expedition.params:terms;

@@ -368,18 +368,18 @@ function ending(){
     ['03 / SOURCE',null,t('Two reports can come from a single observation. Winning doesn’t mean the bet was worth it.','两份报告，可能只依据同一次观测。即使赢了，这场冒险也未必划算。')]
   ];
   return heading('EPILOGUE',t('Three decisions. Three lessons.','三次决定。三个教训。'))+
-    `<section class="box single ending endingScreen epilogue">${rows.map(([a,i,b],k)=>`<div class="epiRow"><div class="epiArt">${EPI_ART[k]}</div>${''}<div class="epiHead"><span>${a}</span><span class="epiCash">${i!==null&&i in actScores?gain(actScores[i]):expedition&&expedition.done?gain(tripCash(expedition)):''}</span></div><p>${b}</p></div>`).join('')}
+    `<section class="box single ending endingScreen epilogue">${rows.map(([a,i,b],k)=>`<div class="epiRow"><div class="epiArt">${EPI_ART[k]}</div>${''}<div class="epiHead"><span>${a}</span><span class="epiCash">${i===null ? (expedition?.done ? gain(tripCash(expedition)) : '') : (i in actScores ? gain(actScores[i]) : '')}</span></div><p>${b}</p></div>`).join('')}
       ${srcButton('ending2',t('Continue →','继续 →'),'primary')}</section>`;
 }
 function ending2(){
   return `<section class="box single ending endingScreen">
-    <h2>${t('You don’t need to know everything.','你不需要知道一切。')}</h2><p><b>${t('You need to know what would change your mind.','你需要知道，什么会让你改变主意。')}</b></p><p>${t('The numbers can tell you whether a risk pays off on average.','数学能帮你算清，这场冒险划不划算。')}</p>
+    <h1 tabindex="-1" class="reflection">${t('You don’t need to know everything.','你不需要知道一切。')}</h1><p><b>${t('You need to know what would change your mind.','你需要知道，什么会让你改变主意。')}</b></p><p>${t('The numbers can tell you whether a risk pays off on average.','数学能帮你算清，这场冒险划不划算。')}</p>
     <p>${t('Only you can decide whether it’s worth taking.','但只有你能决定，它值不值得。')}</p>
     ${srcButton('ending3',t('Continue →','继续 →'),'primary')}</section>`;
 }
 function ending3(){
   return `<section class="box single ending endingScreen">
-    <p>${t('We built a machine to tell you when you know enough.','我们造了一台机器，想告诉你，知道多少才算够。')}</p>
+    <h1 tabindex="-1" class="reflection">${t('We built a machine to tell you when you know enough.','我们造了一台机器，想告诉你，知道多少才算够。')}</h1>
     <p>${t('Now that you know enough, do you have the courage to act?','现在，你知道得够多了。你有勇气迈出那一步了吗？')}</p>
     <p>${t('Perhaps this is what’s so precious about being human.','或许，人最难能可贵的地方就在于——')}</p>
     <p><b>${t('The courage to risk it all. The resolve no probability can measure.','破釜沉舟的勇气，和概率无法计算的决心。')}</b></p>
@@ -443,8 +443,10 @@ function restore(){
 }
 const actScores={};
 function scoreBar(){
-  if(game.scene==='opening')for(const k in actScores)delete actScores[k];
-  if(stage<2&&game.done&&game.featured&&!['impact','gateImpact','forecast'].includes(game.scene))actScores[stage]=cashAt(game.real);
+  if(stage===2 && ['ending','ending2','ending3'].includes(sourcePage))return '';
+  if(stage===0 && game.scene==='opening')for(const k in actScores)delete actScores[k];
+  if(stage<2 && !game.done)delete actScores[stage];
+  if(stage<2&&game.done&&!game.practice&&!game.returned&&!['impact','gateImpact','forecast'].includes(game.scene))actScores[stage]=cashAt(game.real);
   if(['impact','gateImpact','forecast'].includes(game.scene))return '';
   const parts=[0,1].filter(i=>i in actScores).map(i=>t(`Act ${i+1}`,'第'+(i+1)+'幕')+' '+gain(actScores[i]));
   if(!parts.length)return '';

@@ -572,3 +572,12 @@ console.log('PASS · fixed cases, prediction independence, preserved choices, de
 run('featured(1)');go('order-one');go('1');go('hold');
 assert.equal(run('game.scene'),'outcome');
 assert.equal(run('game.n.budget'),4000);
+
+// Entering Source directly must not assign its earnings to skipped acts.
+run("stage=2;sourcePage='ending';delete actScores[0];delete actScores[1];expedition=beginTrip(pilot,0.05);takeStep(expedition,0);takeStep(expedition,'hold')");
+const finalAmounts=()=>Array.from(run('ending()').matchAll(/class="epiCash">([^<]*)</g),m=>m[1]);
+assert.deepEqual(finalAmounts(),['','','−£20']);
+run('actScores[0]=-64000;actScores[1]=-4000');
+assert.deepEqual(finalAmounts(),['−£64,000','−£4,000','−£20']);
+assert.equal(run('scoreBar()'),'');
+console.log('PASS · epilogue keeps results separate and leaves skipped acts blank');

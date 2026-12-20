@@ -225,6 +225,30 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
 .draw-note+.grid.mission{margin-top:14px}
 .signal-risk{color:#693915;background:#fff0da;font-size:16px}
 @media(max-width:560px){.draw-note{font-size:13px;padding:9px 10px;gap:9px;margin-top:10px}.draw-note b{padding-right:9px}.signal-risk{font-size:15px}}
+.reading,.compare,#hint{background:#e1efe8;padding:14px;color:#144d45;border-radius:12px;margin-bottom:14px}
+.reading strong{display:block;font-size:22px;margin:5px 0}
+.ledger .figure{font-size:clamp(30px,4vw,46px);margin:3px 0 15px}.reading .signal-risk{display:block;background:transparent;padding:0;color:inherit}
+.compare{grid-column:1;margin:0;order:4}
+.compare table{table-layout:fixed;width:100%;font-size:14px;font-variant-numeric:tabular-nums;border-collapse:collapse}
+.compare th,.compare td{text-align:right;border-bottom:1px solid #c2d6cb;padding:6px 0;overflow-wrap:anywhere}
+.compare th:first-child{text-align:left;width:36%}
+.compare button{margin-top:12px;color:#11584e}
+.bid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0}
+.bid .box{min-width:0}.bid .primary,#fee{width:100%}
+#fee{height:36px;cursor:pointer;accent-color:#14695e;margin:0}
+.fineTune{display:grid;grid-template-columns:1fr .8fr .8fr 1fr;gap:4px}
+.fineTune button{background:#eef4ee;color:#104d43;border:1px solid #b3cdc6;padding:8px 0;border-radius:8px;min-height:42px;font-size:14px}
+.fineTune button:hover{background:#d3e8db}
+.option{padding:6px 10px;border-radius:8px;margin:3px 0}
+.option .line{margin:0 0 6px;flex-wrap:wrap;gap:4px}
+.leader{background:#e1efe8;color:#114d45;font-weight:bold}
+.track{height:5px;border-radius:4px;background:#e1e4dd;overflow:hidden}
+.track i{display:block;height:100%;background:#739a94}
+.leader i{background:#106c5f}.track .lossbar{background:#b34824}
+@media(max-width:850px){.bid{grid-template-columns:1fr;gap:10px}.compare{grid-column:auto}}
+@media(max-width:430px){.compare table,.fineTune button{font-size:12px}.bid .box{padding:12px}.reading strong{font-size:19px}}
+.mission>.quoteNext{order:5;width:100%;background:#bb4019}
+@media(min-width:851px){.mission>.quoteNext{grid-column:2;grid-row:2;align-self:start}.mission:has(.quoteNext)>.box{grid-row:1}.mission:has(.quoteNext)>.compare{grid-row:2}}
 </style></head><body><main id="app"></main><script>
 /* ENGINE */
 /* LAB */

@@ -107,7 +107,7 @@ function historyText(trip){
 }
 function tripCash({done,model,id,n}){
   const paid=model.budget-n.budget;
-  return (done==='hold'?0:model.worlds[id].safe?model.win:-model.loss)-paid;
+  return payoff(model,id,done,paid);
 }
 function tripResult(trip){
   const {root,steps,model,id,n,done,params}=trip;
@@ -136,6 +136,7 @@ function tripResult(trip){
 }
 function tripView(){
   const tr=expedition,{n,model,seen,done,params}=tr;
+  const last=tr.steps.at(-1)?.k;
   const shown=done?model.worlds[tr.id].signals:seen;
   const controls=model.cost.map((cost,i)=>{
     const used=seen[i]!=='?',available=!!n.choices[i];
@@ -156,6 +157,7 @@ function tripView(){
     ${!done?line(t('Accuracy / prior sharing','准确率 / 同源先验'),params.accuracy+'% / '+params.copy+'%'):''}
     ${done?line(t('Underlying trial','试验真实状态'),model.worlds[tr.id].safe?t('Success','成功'):t('Failure','失败')):''}
     </section><section class="box">${done?tripResult(tr):`
+    ${last==null?'':`<div class="reading"><small>${t('Just received','刚收到的读数')}</small><strong>${labAction(last)} · ${signalLabel(last,seen[last])}</strong></div>`}
     <div class="money"><small>${t('Remaining','剩余预算')}</small><b>${gbp(n.budget)} / ${gbp(model.budget)}</b></div>
     ${controls}
     ${maths(t('An audit reveals whether B copies A, even before either report is opened. Only the source IDs are checked. A copy repeats A exactly. Otherwise readings are conditionally independent.',

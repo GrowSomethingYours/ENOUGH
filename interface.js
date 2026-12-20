@@ -143,11 +143,14 @@ function bestMoves(n){
   if(n.best===0)first.unshift(name('hold'));
   return first;
 }
-function priceLab(fee){
+function quoteRoot(fee){
   const m=game.m;
   const cost=m.cost.slice();
   cost[cost.length-1]=fee;
-  const trial=solve({...m,cost});
+  return solve({...m,cost});
+}
+function priceLab(fee,trial=quoteRoot(fee)){
+  const m=game.m;
   const first=bestMoves(trial);
   return line(t('Full survey price','全查报价'),gbp(fee)+(fee>m.budget?t(' · Over budget',' · 超预算'):''))+
          line(t('Optimal first move','最优第一步'),first.join(' / '))+

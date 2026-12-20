@@ -105,11 +105,11 @@ for (const m of [ice,rift]) {
 const vm=require('node:vm');
 const elements=new Map();
 function select(key){
-  if(!elements.has(key))elements.set(key,{addEventListener(){},querySelector:select});
+  if(!elements.has(key))elements.set(key,{addEventListener(){},querySelector:select,querySelectorAll:()=>[]});
   return elements.get(key);
 }
 const context=vm.createContext({
-  navigator:{language:'en'},document:{documentElement:{},querySelector:select},innerWidth:390
+  navigator:{language:'en'},document:{documentElement:{},querySelector:select,querySelectorAll:()=>[]},innerWidth:390
 });
 const run=code=>vm.runInContext(code,context);
 run(fs.readFileSync(require.resolve('./engine'),'utf8'));
@@ -359,6 +359,8 @@ for(const id of [0,1,2,3]){
   assert.match(survey,/90\.32%/);
   assert.match(survey,/36\.84%/);
   assert.match(survey,/100% accurate/);
+  assert.match(survey,/sound pulse through the ice/);
+  assert.match(survey,/inspect the passage directly/);
   const bought=go('0');
   assert.doesNotMatch(survey+bought,/Optimal|best move|£14,800|class="sibling"|data-go="inspect"/i);
   assert.equal(run('game.n.budget'),16000);
@@ -409,3 +411,34 @@ assert.match(echoScreens[1],/37 in 100/);
 assert.equal(echoScreens[0],echoScreens[2]);
 assert.equal(echoScreens[1],echoScreens[3]);
 console.log('PASS · identical echo screens for different hidden routes');
+
+// Replaying a displayed alternative is explicit. Pricing instead uses a fresh
+// opening budget and never mutates the evidence or fee on the original trip.
+run('start(0,undefined,0)');
+go('bet-look');
+go('0');
+go('send');
+go('judge');
+const alternate=go('mirror');
+assert.match(alternate,/−£64,000/);
+assert.match(alternate,/−£20,000/);
+assert.equal(run('cashAt(game.real)'),36000);
+assert.equal(run('cashAt(game.shown)'),-64000);
+go('same');
+assert.equal(run('game.real'),2);
+assert.equal(run('game.log.length'),0);
+assert.match(go('1'),/Ice bore · Blocked/);
+go('hold');
+go('judge');
+assert.doesNotMatch(go('mirror'),/data-go="flip"/);
+go('lesson');
+assert.equal(run('game.n.budget'),0);
+for(const [fee,echo,drill] of [[20000,14800,8000],[13200,15384,14800],[12258,15741.96,15742],[12259,15741.58,15741]]){
+  const q=run(`quoteRoot(${fee})`);
+  assert.equal(q.choices[0].score/q.mass,echo);
+  assert.equal(q.choices[1].score/q.mass,drill);
+  assert.equal(run(`priceHint(${fee}).includes('highest whole-pound')`),fee===12258);
+}
+assert.equal(run('game.m.cost[1]'),20000);
+assert.equal(run('cashAt(game.real)'),-20000);
+console.log('PASS · alternate payouts, same-route replay, opening budget and whole-pound price boundary');

@@ -168,6 +168,26 @@ with sync_playwright() as pw:
                         click('flip')
                         check(w)
                     count+=1
+        # A player can skip every test and then try drilling on the displayed route.
+        page.evaluate('Math.random=()=>0.1')
+        for cmd in ['reset','bet-look','send','judge','mirror']:
+            click(cmd)
+        assert page.locator('.compare tbody tr').count()==3
+        assert '−£20,000' in page.locator('.compare tbody tr').last.inner_text()
+        displayed=page.evaluate('game.shown')
+        click('same')
+        assert page.evaluate('game.real')==displayed
+        click('1')
+        assert ('封堵' if lang=='zh' else 'Blocked') in page.locator('.reading strong').inner_text()
+        for cmd in ['hold','judge','mirror','lesson']:
+            click(cmd)
+        assert '14,800' in page.locator('#compare').inner_text()
+        page.locator('#fee').fill('12259')
+        assert page.locator('.leader').count()==1
+        page.locator('[data-quote="-1"]').click()
+        assert page.locator('#fee').input_value()=='12258'
+        assert '15,742' in page.locator('.leader').inner_text()
+        assert page.evaluate('game.n.budget===0 && game.m.budget===20000')
         # A blocked echo can be wrong. Keep the real draw even when the user
         # moves the slider while viewing a counterfactual illustration.
         page.evaluate('Math.random=()=>0.60')

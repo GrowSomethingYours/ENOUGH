@@ -2,9 +2,114 @@ from pathlib import Path
 import os
 from playwright.sync_api import sync_playwright
 
+def keyboard_story(browser, lang):
+    """Complete every chapter using Tab, Enter and arrow keys at 320 px."""
+    page=browser.new_page(locale=lang,viewport={'width':320,'height':760},reduced_motion='reduce')
+    page.set_default_timeout(2500)
+    errors=[]
+    page.on('pageerror',lambda err:errors.append(str(err)))
+    page.add_init_script('Math.random=()=>0.60')
+    page.goto(Path(__file__).with_name('ENOUGH.html').resolve().as_uri())
+    def usable():
+        assert page.locator('h1').count()==1
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        assert not errors,errors
+    def tab_to(selector):
+        for _ in range(36):
+            if page.evaluate('(s)=>document.activeElement.matches(s)',selector):return
+            page.keyboard.press('Tab')
+        raise AssertionError(f'Unreachable by Tab: {selector}')
+    def key(k):
+        sel=f'[data-go="{k}"]'
+        tab_to(sel)
+        page.keyboard.press('Enter')
+        if k.startswith('src-see') or k=='flip':
+            assert page.locator(sel).evaluate('el=>document.activeElement===el')
+        else:
+            assert page.evaluate("document.activeElement.tagName==='H1'"),k
+        usable()
+    def clean():
+        # Check the full DOM as well as names exposed to assistive technology.
+        assert not page.locator('#policy,#answer,#terms,#save,.sibling,.readout,[data-go=inspect]').count()
+        raw=page.locator('main').inner_html()+' '+page.locator('main').aria_snapshot()
+        for word in ['Optimal','最优','expected net','期望净收益','59.52%','119.05','£14,800','£17,000','£211.9']:
+            assert word not in raw,word
+    clean()
+    key('bet-hold')
+    clean()
+    assert all(x in page.locator('.test').all_inner_texts()[0] for x in ['80%','90.32%','36.84%'])
+    assert '100%' in page.locator('.test').all_inner_texts()[1]
+    key('0')
+    clean()
+    assert '36.84%' in page.locator('.intro').inner_text()
+    key('back')
+    assert page.evaluate("game.n===game.root && game.real===1 && game.log.length===0")
+    key('0')
+    key('send')
+    assert '36,000' in page.locator('.figure').inner_text()
+    key('predict-yes')
+    assert '23,157.89' in page.locator('.box').inner_text()
+    key('mirror')
+    assert '−£64,000' in page.locator('.figure').inner_text()
+    key('flip')
+    key('lesson')
+    tab_to('#fee')
+    page.keyboard.press('Home')
+    assert page.locator('#fee').input_value()=='0'
+    key('next')
+    clean()
+    key('0')
+    clean()
+    key('1')
+    key('hold')
+    key('judge')
+    key('riddle')
+    key('avoid0')
+    assert '50' in page.locator('.solve').inner_text()
+    key('back')
+    key('avoid50')
+    key('next')
+    clean()
+    key('src-audit')
+    assert '94.12%' in page.locator('.answerHead').inner_text()
+    key('src-see1')
+    assert '80%' in page.locator('.answerHead').inner_text()
+    page.evaluate('Math.random=()=>0.05')
+    key('src-play')
+    clean()
+    key('src-0')
+    key('src-2')
+    clean()
+    key('back')
+    assert page.evaluate("expedition.seen[2]==='?' && expedition.n.budget===110")
+    key('src-2')
+    key('src-1')
+    clean()
+    key('src-act')
+    key('src-puzzle')
+    assert not page.locator('#policy,#terms').count()
+    key('guess0')
+    assert page.locator('.blocked').count()==1
+    key('back')
+    key('guess1')
+    assert '£59' in page.locator('.recap').inner_text()
+    assert '£129' in page.locator('#amount').inner_text()
+    tab_to('#limit')
+    page.keyboard.press('ArrowRight')
+    assert '£130' in page.locator('#amount').inner_text()
+    assert not page.locator('.blocked').count()
+    tab_to('.tools > summary')
+    page.keyboard.press('Enter')
+    assert page.locator('#net').inner_text()=='£50'
+    usable()
+    print(lang,'320px keyboard journey, undo, puzzles and spoiler checks passed')
+    page.close()
+
+
 with sync_playwright() as pw:
     exe=os.environ.get('CHROME')
     browser=pw.chromium.launch(executable_path=exe)
+    for lang in ('en','zh'):keyboard_story(browser,lang)
     errors=[]
     for lang, width in [('en',1280),('zh',390),('en',320),('zh',320)]:
         page=browser.new_page(locale=lang,viewport={'width':width,'height':844})
@@ -13,6 +118,8 @@ with sync_playwright() as pw:
         page.set_default_timeout(2000)
         def click(a):
             page.locator(f'[data-go="{a}"]').first.evaluate('el=>el.click()')
+        def unseal():
+            page.locator('.maths').first.evaluate('el=>el.open=true')
         def check(gates):
             labels={'1':('✓','畅通' if lang=='zh' else 'Open'),
                     '0':('×','封堵' if lang=='zh' else 'Blocked'),
@@ -31,6 +138,7 @@ with sync_playwright() as pw:
                 for test in range(3 if stage else 2):
                     page.evaluate('([s,u])=>{Math.random=()=>u;start(s);drawUI()}',[stage,draw])
                     check('?'*len(w))
+                    if not stage:click('bet-look')
                     click(test)
                     assert page.locator('.trail details').count()==1
                     assert not page.locator('.sibling,#policy').count()
@@ -43,10 +151,14 @@ with sync_playwright() as pw:
                     click('send')
                     assert page.locator('.sibling').count()>0
                     check(w)
+                    click('judge')
+                    if not stage:click('mirror')
                     if page.locator('[data-go=flip]').count():
-                        grade=page.locator('h2').inner_text()
+                        grade=page.locator('.box h2').inner_text()
                         click('flip')
-                        assert grade==page.locator('h2').inner_text()
+                        check(w)
+                        click('flip')
+                        assert grade==page.locator('.box h2').inner_text()
                         assert page.evaluate('game.n.ids.includes(game.shown) && game.m.worlds[game.real].safe!==game.m.worlds[game.shown].safe')
                         click('flip')
                         check(w)
@@ -55,10 +167,15 @@ with sync_playwright() as pw:
         # moves the slider while viewing a counterfactual illustration.
         page.evaluate('Math.random=()=>0.60')
         click('reset')
+        click('bet-send')
         click('0')
         assert page.locator('[data-go="1"]').is_disabled()
         click('hold')
-        click('flip')
+        click('judge')
+        click('mirror')
+        assert page.evaluate('game.real!==game.shown')
+        click('lesson')
+        unseal()
         page.locator('#fee').fill('13200')
         assert '15,384' in page.locator('#estimate').inner_text()
         click('lang')
@@ -73,11 +190,16 @@ with sync_playwright() as pw:
         check('1')
         click('send')
         assert '22,800' in page.locator('.box').inner_text()
+        unseal()
         assert '9,016' in page.locator('.readout').inner_text()
         assert page.locator('[data-go=flip]').count()==0
         click('reset')
         assert page.evaluate('!game.practice && game.real===3 && game.m.cost[1]===20000')
         def edit(**values):
+            # Strategy previews are available only after making a decision.
+            if not page.evaluate('!!game.done'):
+                if page.evaluate("game.scene==='intent'"):click('bet-look')
+                click('hold')
             page.locator('.tune summary').click()
             for key,value in values.items():
                 page.locator(f'[name="{key}"]').fill(str(value))
@@ -86,6 +208,7 @@ with sync_playwright() as pw:
             return page.locator('#preview').inner_text()
         def play():
             page.locator('#settings [type=submit]').click()
+            if page.evaluate("game.scene==='intent'"):click('bet-look')
             assert page.evaluate('game.custom && game.log.length===0 && !game.done')
         def valid_ui():
             assert not page.locator('body').get_by_text('NaN').count()
@@ -97,6 +220,7 @@ with sync_playwright() as pw:
         assert page.locator('[data-go="1"]').is_enabled()
         click('1')
         click('hold')
+        unseal()
         assert '15,384' in page.locator('.readout').inner_text()
         assert '£49' in edit(win=70,loss=50,budget=1,cost0=99,cost1=0)
         play()
@@ -104,6 +228,7 @@ with sync_playwright() as pw:
         assert page.locator('[data-go="1"]').is_enabled()
         click('1')
         click('send')
+        unseal()
         page.locator('.readout summary').click()
         assert page.locator('.readout details').inner_text().count('超预算' if lang=='zh' else 'Over budget')==2
         valid_ui()
@@ -112,6 +237,9 @@ with sync_playwright() as pw:
         assert page.locator('.test:disabled').count()==2
         click('hold')
         valid_ui()
+        click('judge')
+        click('mirror')
+        click('lesson')
         page.locator('#fee').fill('0')
         click('practice')
         assert page.evaluate('game.m.budget===0 && game.m.loss===0 && game.m.win===0')
@@ -137,13 +265,18 @@ with sync_playwright() as pw:
         valid_ui()
         click('hold')
         valid_ui()
+        unseal()
         assert 'Two clues worth' not in page.locator('.readout').inner_text() or page.evaluate('game.root.choices[0].oneGain===0')
         edit(win=300000,loss=100000,budget=20000,cost0=1,cost1=1,cost2=20000)
         play()
         click('send')
         assert page.evaluate('game.root.choices[0].oneGain>0')
+        unseal()
         assert '£0' not in page.locator('.readout h3').first.inner_text()
         valid_ui()
+        click('judge')
+        click('riddle')
+        click('lesson')
         click('next')
         def src(name):
             page.locator(f'[data-go="src-{name}"]').first.click()
@@ -163,18 +296,23 @@ with sync_playwright() as pw:
         click('lang')
         for key,amount in [('hold','211.9'),('send','69.05'),('audit','119.05')]:
             choose(key)
-            assert amount in page.locator('.box').inner_text()
-            assert '59.52%' in page.locator('.box').inner_text()
+            src('see?')
+            unseal()
+            assert amount in page.locator('.maths').inner_text()
+            assert '59.52%' in page.locator('.maths').inner_text()
             assert '85.71%' in page.locator('.answerHead').inner_text()
             if key!='audit':src('reset')
         src('see0')
         assert '94.12%' in page.locator('.answerHead').inner_text()
-        assert '647.06' in page.locator('.answerHead').inner_text()
+        unseal()
+        assert '647.06' in page.locator('.maths').inner_text()
         src('see1')
-        assert '−£200' in page.locator('.answerHead').inner_text()
+        unseal()
+        assert '−£200' in page.locator('.maths').inner_text()
         click('m0')
         click('m2')
-        assert '−£200' in page.locator('.answerHead').inner_text()
+        unseal()
+        assert '−£200' in page.locator('.maths').inner_text()
         click('lang')
         click('lang')
         # The first two world rows are independent ++ and copied ++.
@@ -195,9 +333,12 @@ with sync_playwright() as pw:
                 src('act')
             else:src('stop')
             assert ('全程最优' if lang=='zh' else 'Optimal throughout') in page.locator('.box').inner_text()
+            unseal()
             assert '£10' in page.locator('.box').inner_text()
         assert page.locator('.sibling').count()>0
+        src('puzzle')
         src('lab')
+        unseal()
         assert page.locator('.route li').count()==4
         assert '94.12%' in page.locator('.leaf').inner_text()
         page.locator('[data-depth="1"][data-signal="1"]').click()
@@ -210,6 +351,7 @@ with sync_playwright() as pw:
         assert '20%' in page.locator('.leaf').inner_text()
         page.locator('[data-shift="-1"]').click()
         assert page.locator('#net').inner_text()=='£10'
+        page.locator('.tally summary').click()
         assert '£40' in page.locator('#constraint').inner_text()
         assert '£1' in page.locator('.blocked').inner_text()
         assert page.locator('[name=budget]').input_value()=='129'
@@ -233,6 +375,7 @@ with sync_playwright() as pw:
         src('reset')
         unspoiled()
         choose('lab')
+        unseal()
         assert '0–76%' in page.locator('#answer').inner_text()
         assert page.locator('#copy').input_value()=='50'
         def fields(**data):
@@ -286,6 +429,7 @@ with sync_playwright() as pw:
         assert page.locator('[data-go="src-2"]').is_disabled()
         src('stop')
         src('lab')
+        unseal()
         fields(prior=13,accuracy=90,audit=100,win=333,loss=777,budget=40,a=11,b=29,copy=20)
         assert page.locator('#answer').inner_text().count('£0.0004')==3
         assert page.locator('#net').inner_text()=='£0.0004'

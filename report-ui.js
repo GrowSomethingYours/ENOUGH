@@ -20,12 +20,15 @@ function labView(){
   const field=(id,label,max=10000000)=>`<label>${label}
     <input required type="number" min="0" max="${max}" step="1" inputmode="numeric"
       name="${id}" value="${terms[id]}"></label>`;
-  return `<div class="intro"><div class="tag">${t('03 / Your decision','03 / 你的决策')}</div>
-  <h1 tabindex="-1">${t('Which path can you afford?','预算能走到哪一步？')}</h1>
-  <p>${t('Explore one optimal plan. Pick a reading, then change the budget to see which options survive.',
-  '沿一条最优路径探索。点选读数，再调整预算，看看哪些路径还走得通。')}</p></div>
-
+  const question=guess==null?t('Which path can you afford?','少一英镑，哪条路走不通？'):t('Can you restore the route?','能把这条路线找回来吗？');
+  const prompt=guess==null?t('Pick a reading, then cut the budget by £1. Watch which step changes.',
+    '点选一条读数，再按减号把预算调低 £1，观察路线的变化。'):
+    t('The original readings stay fixed. Change the budget to test the plan.',
+      '对照路线中的读数不变。改变预算，看看能否保留原来的计划。');
+  return heading(4,question,prompt)+puzzleAnswer()+`
   ${treeFrame()}
+  <details class="maths tools"><summary>${t('God mode · edit assumptions and save a receipt','上帝视角 · 修改假设与保存决策收据')}</summary>
+  ${line(t('Best average net','最高平均净收益'),'<span id="net"></span>')}
   <div class="grid workbench"><form id="terms" class="box">
     <label>${t('Your decision · optional, kept on this page','决策名称 · 可选，仅留在本页')}
     <input id="title" type="text" maxlength="100" placeholder="${t('Should we launch a pilot?','要不要启动试点？')}"></label>
@@ -54,7 +57,7 @@ function labView(){
     <button class="secondary" id="save">${t('Save decision receipt ↓','保存决策收据 ↓')}</button>
     <p class="note">${t('Uses the assumptions you enter. Risk preferences, delays and uncertain input estimates are outside this model.',
      '结论取决于你填入的假设。模型未纳入风险偏好、等待成本或输入估计本身的不确定性。')}</p>
-  </div></div>`;
+  </div></div></details>`;
 }
 function labAction(k){
   if(k===2)return t('Audit source','核查来源');
@@ -134,7 +137,9 @@ function bindLab(){
   $('#example').onclick=()=>{
     terms={...pilot};
     personalTitle='';
+    guess=null;
     drawUI();
+    $('.tools').open=true;
     $('#title').focus();
   };
   $('#save').onclick=()=>{

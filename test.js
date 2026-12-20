@@ -119,6 +119,7 @@ run(fs.readFileSync(require.resolve('./report-ui'),'utf8'));
 run(fs.readFileSync(require.resolve('./strategy'),'utf8'));
 run(fs.readFileSync(require.resolve('./tree'),'utf8'));
 run(fs.readFileSync(require.resolve('./interface'),'utf8'));
+run(fs.readFileSync(require.resolve('./story'),'utf8'));
 let reveals=0;
 function checkGates(gates){
   const svg=run('sectionArt()');
@@ -345,3 +346,53 @@ assert.equal(run('analyse({...pilot,copy:100}).reference.delta'),0);
 assert.equal(run('analyse({...pilot,budget:129}).reference.steps.at(-1).left'),59);
 assert.equal(run('analyse({...pilot,budget:129}).root.choices[0].children.get("1").pick'),1);
 console.log('PASS · 131 budget caps, alternate prices, free and uninformative evidence');
+
+// Replay the four survey worlds through the story controller. Inspect the
+// markup itself to catch solutions hidden in a collapsed panel or aria label.
+function go(key){
+  run(`advance(${JSON.stringify(key)});drawUI()`);
+  return select('#app').innerHTML;
+}
+for(const id of [0,1,2,3]){
+  run(`start(0,undefined,${id});drawUI()`);
+  const survey=go('bet-send');
+  assert.match(survey,/90\.32%/);
+  assert.match(survey,/36\.84%/);
+  assert.match(survey,/100% accurate/);
+  const bought=go('0');
+  assert.doesNotMatch(survey+bought,/Optimal|best move|£14,800|class="sibling"|data-go="inspect"/i);
+  assert.equal(run('game.n.budget'),16000);
+  go('back');
+  assert.equal(run('game.n.budget'),20000);
+  assert.equal(go('0'),bought);
+  go('send');
+  const grade=run('grade()');
+  go('predict-yes');
+  go('mirror');
+  assert.equal(run('grade()'),grade);
+  assert.notEqual(run('game.shown'),id);
+  assert.equal(run('game.real'),id);
+  go('lesson');
+  for(const price of [0,12000,12200,12201,15000,20000]){
+    const trial=solve({...ice,cost:[4000,price]});
+    assert.equal(run(`priceHint(${price}).startsWith('Solved')`),trial.choices[1].score===trial.best);
+  }
+}
+run("start(1,undefined,2)");
+go('0');go('1');go('hold');go('judge');go('riddle');
+assert.match(go('avoid50'),/Correct\. A blocks 50/);
+go('next');go('src-reset');
+for(const key of ['src-hold','src-send','src-audit']){
+  go(key);
+  const restored=go('back');
+  assert.doesNotMatch(restored,/119\.05|59\.52|94\.12|policy|id="terms"/);
+}
+go('src-audit');go('src-play');go('src-stop');go('src-puzzle');
+for(const k of [0,1,2]){
+  run(`advance('guess${k}')`);
+  assert.equal(run('puzzleAnswer().includes("Solved.")'),k===1);
+  assert.equal(run('terms.budget'),129);
+  run('restore()');
+  assert.equal(run('terms.budget'),130);
+}
+console.log('PASS · guided choices, spoilers, stable worlds, price puzzle, gate count and missing pound');

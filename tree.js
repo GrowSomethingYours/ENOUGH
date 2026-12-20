@@ -51,7 +51,7 @@ function treeFrame(){
         <input id="limit" type="range" min="0" step="1">
         <button type="button" data-shift="1" aria-label="${t('Add one pound','加一英镑')}">+</button>
       </div>
-      <div class="net"><small>${t('Best expected net','最优期望净收益')}</small><b id="net" aria-live="polite"></b></div>
+
     </div>
     <div id="route"></div><div id="constraint" aria-live="polite"></div>
   </section>`;
@@ -88,8 +88,8 @@ function capView({reference,model}){
   }).join('<i>→</i>');
   return `<div class="ref"><small>${t('Reference path · spend','对照路径 · 需花费')} · ${gbp(required)}</small>
     <div>${chain}</div></div>
-    <b>${delta?t('Budget reduces expected net by ','预算限制使期望收益减少 ')+labMoney(delta):
-      t('No expected value lost','期望收益未受损')}</b>`;
+    <details class="tally"><summary>${t('Average cost of the cut','查看平均损失')}</summary><b>${delta?t('On average the budget cut costs ','受预算限制，平均少赚 ')+labMoney(delta):
+      t('No change in average earnings','平均收益不变')}</b></details>`;
 }
 function bindTree(changeBudget){
   const panel=$('#policy'),slider=$('#limit'),route=$('#route');
@@ -121,7 +121,10 @@ function bindTree(changeBudget){
       $('#amount').textContent=gbp(params.budget);
       $('#net').textContent=labMoney(root.best/root.mass);
       route.innerHTML=routeView(result,path);
+      const wasOpen=$('#constraint details')?.open;
       $('#constraint').innerHTML=capView(result);
+      const fold=$('#constraint details');
+      if(fold)fold.open=!!wasOpen;
     }
   };
 }

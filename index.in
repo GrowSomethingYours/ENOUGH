@@ -159,6 +159,66 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
  #constraint{display:block;padding-top:10px}#constraint b{display:block;text-align:left;margin-top:8px}
  .ref div{gap:4px}.trail{padding:10px}.trail li{padding-left:13px}
 }
+/* The story has one focal question and a single choice area per scene. */
+.progress,.ticks{display:flex;align-items:center;gap:12px}
+.progress{min-height:30px}.ticks{gap:4px}.ticks i{width:24px;height:4px;border-radius:9px;background:#d5ddd6}
+.ticks i.lit{background:#bb461f}.return{font-size:14px;margin-left:auto;padding:6px;color:#215b58}
+.intro h1{outline:none;font-size:clamp(35px,4.4vw,60px);margin:10px 0 14px;line-height:1.1}
+.intro p{max-width:960px}.grid.mission,.grid.challenge{margin:24px 0;align-items:start}
+.mission .box,.challenge .box{padding:24px;box-shadow:0 8px 20px #25494506}
+.mission .box>.primary,.challenge .box>.primary,.mission .box>.secondary{width:100%;margin-top:18px}
+.box>.plain{margin-top:15px;color:#196158}.box>.choice,.test{background:#fdfef9;margin-top:12px;min-height:52px}
+.box>.choice:hover,.test:hover:not(:disabled),.duo .secondary:hover{background:#e3f0e8;border-color:#247861}
+.duo .secondary{border:1px solid #367869;color:#103d39;background:#e7f1ea}
+.box>.money{margin-bottom:14px}.test em{font-style:normal;line-height:1.5}
+.box h2{margin:10px 0 12px}.box>p{line-height:1.55}.figure{font:clamp(36px,4.7vw,60px)/1.13 Georgia,serif;letter-spacing:-.045em;color:#115e56;margin:12px 0 17px;overflow-wrap:anywhere}
+.maths,.tune{padding:0 16px;border-radius:10px;margin:10px 0;border:1px solid #cfd9cf;background:transparent;color:#315852;font-size:15px}
+.maths>summary,.tune>summary{padding:13px 0}.maths[open]{padding-bottom:14px}.maths .line{flex-wrap:wrap}
+.maths .line strong{white-space:normal;overflow-wrap:anywhere}
+.answerHead svg{display:block}.challenge .answerHead{padding:20px}
+.token{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 14px;border-top:1px solid #527273;margin-top:14px;padding:14px 0 4px;font-size:20px}
+.token b{color:#fbb56c}.token small{grid-column:1/-1}.recap{margin:16px 0}.recap p{margin-bottom:0}
+.box button.primary,.actions button.primary{background:#bb4019}.primary:hover{background:#973012!important}
+.box button:disabled{cursor:default}.frame svg{display:block}.box .choice:disabled{background:#f2f2eb;color:#515d56}
+@media(max-width:850px){
+ .grid.mission,.grid.challenge{margin:14px 0}.mission .box,.challenge .box{padding:16px}
+ .intro h1{font-size:clamp(28px,6.2vw,38px);margin:5px 0 8px}.intro{margin:12px 0}
+ .intro .tag{font-size:11px;letter-spacing:.05em}.return{flex-shrink:0}
+ .progress{gap:5px}.ticks i{width:11px}.ticks{gap:2px}
+ .mission .box,.challenge .box{font-size:15px}.trail{margin:6px 0 0}.trail p{font-size:12px}
+ .challenge .answerHead{padding:12px}.answerHead svg{max-width:290px}
+ .box>.choice,.test{min-height:44px;margin-top:8px}.mission .box>.primary{margin-top:12px}
+ .maths,.tune{padding:0 10px}.figure{margin:6px 0 10px}
+ .line strong{max-width:54%;overflow-wrap:anywhere}.workbench .inputs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .workbench .box{padding:10px}.token{font-size:16px;margin-top:6px;padding:7px 0}
+}
+@media(max-width:420px){
+ .frame .bar{gap:5px;flex-wrap:wrap}.frame .bar b{font-size:16px}.test strong{white-space:normal}
+ .test span.num{width:23px;flex-shrink:0;height:23px}.intro p{font-size:14px}
+ .answerHead svg{max-width:240px}.challenge .answerHead .line{margin:4px 0}
+ .maths .line{display:flex}.workbench .inputs label{font-size:13px}.workbench .inputs input{width:100%}
+ .tools .workbench{gap:10px}.tools .line{font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .mission .box,.challenge .box,.token,.route li{animation:uncover .22s ease-out}
+ @keyframes uncover{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+
+.grid>.trail{margin:0}.trail small{color:#35574f}
+.puzzle,.solve{padding-top:14px;margin-top:14px;border-top:1px solid #c4d2ca}
+.solve{margin:0;padding:0 0 14px;border-top:none;border-bottom:1px solid #c4d2ca}
+.tally{color:#d7f5f0;border:none;padding:0;margin:6px 0}.tally b{display:block;margin-top:5px}
+@media(min-width:851px){
+ .mission>.box,.challenge>.box{grid-row:1/3;grid-column:2}
+ .grid>.trail{grid-column:1}.grid.mission,.grid.challenge{grid-template-rows:min-content 1fr;row-gap:12px}
+}
+@media(max-width:850px){
+ .meter{display:flex;flex-wrap:wrap}.adjust{min-width:180px}.meter .adjust{max-width:none}
+ .grid>.trail{order:4}.grid.challenge .box{order:2}
+}
+.test .forecast{display:inline-block;margin-right:5px;font-variant-numeric:tabular-nums;color:#205751}
+.trail details summary:focus-visible,.lenses button:focus-visible{outline:3px solid #d67436;outline-offset:2px}
+@media(max-width:520px){.test .forecast{display:block;margin:1px 0}}
 </style></head><body><main id="app"></main><script>
 /* ENGINE */
 /* LAB */
@@ -167,4 +227,5 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
 /* STRATEGY */
 /* TREE */
 /* INTERFACE */
+/* STORY */
 </script></body></html>

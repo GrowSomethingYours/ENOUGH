@@ -32,11 +32,16 @@ with sync_playwright() as pw:
                     page.evaluate('([s,u])=>{Math.random=()=>u;start(s);drawUI()}',[stage,draw])
                     check('?'*len(w))
                     click(test)
+                    assert page.locator('.trail details').count()==1
+                    assert not page.locator('.sibling,#policy').count()
+                    page.locator('.trail summary').first.evaluate('el=>el.click()')
+                    assert page.locator('.trail details p').first.is_visible()
                     if stage:
                         check([w[0]+'?','?'+w[1],w][test])
                     else:
                         check('?' if test==0 else w)
                     click('send')
+                    assert page.locator('.sibling').count()>0
                     check(w)
                     if page.locator('[data-go=flip]').count():
                         grade=page.locator('h2').inner_text()
@@ -176,9 +181,14 @@ with sync_playwright() as pw:
         for draw,origin in [(0.05,'0'),(0.25,'1')]:
             page.evaluate('(u)=>{Math.random=()=>u}',draw)
             src('play' if origin=='0' else 'again')
+            assert page.locator('.trail details,#policy,.sibling').count()==0
             src('0')
+            assert page.locator('.trail details').count()==1
+            assert page.locator('#policy,.sibling').count()==0
             assert page.locator('[data-go="src-0"]').is_disabled()
             src('2')
+            assert page.locator('.trail details').count()==2
+            assert page.locator('.sibling,#policy').count()==0
             assert page.evaluate('expedition.seen[2]')==origin
             if origin=='0':
                 src('1')
@@ -186,7 +196,33 @@ with sync_playwright() as pw:
             else:src('stop')
             assert ('全程最优' if lang=='zh' else 'Optimal throughout') in page.locator('.box').inner_text()
             assert '£10' in page.locator('.box').inner_text()
+        assert page.locator('.sibling').count()>0
         src('lab')
+        assert page.locator('.route li').count()==4
+        assert '94.12%' in page.locator('.leaf').inner_text()
+        page.locator('[data-depth="1"][data-signal="1"]').click()
+        assert '80%' in page.locator('.leaf').inner_text()
+        assert page.locator('.leaf h3').inner_text()==('放弃' if lang=='zh' else 'Walk away')
+        assert page.locator('.route li').count()==3
+        assert page.locator('#net').inner_text()=='£50'
+        page.locator('[data-depth="0"][data-signal="0"]').click()
+        assert page.locator('.route li').count()==2
+        assert '20%' in page.locator('.leaf').inner_text()
+        page.locator('[data-shift="-1"]').click()
+        assert page.locator('#net').inner_text()=='£10'
+        assert '£40' in page.locator('#constraint').inner_text()
+        assert '£1' in page.locator('.blocked').inner_text()
+        assert page.locator('[name=budget]').input_value()=='129'
+        assert '85.71%' in page.locator('.leaf').inner_text()
+        with page.expect_download() as changed:
+            page.locator('#save').click()
+        updated=changed.value.path().read_text()
+        assert '£129' in updated and '£10' in updated and '−£70' in updated
+        page.locator('#limit').focus()
+        page.keyboard.press('ArrowRight')
+        assert not page.locator('.blocked').count()
+        assert page.locator('#net').inner_text()=='£50'
+        valid_ui()
         with page.expect_download() as event:
             page.locator('#save').click()
         record=event.value.path().read_text()
@@ -230,9 +266,19 @@ with sync_playwright() as pw:
         assert '试验 <pilot> & check' in record and ('同源先验 80%' if lang=='zh' else 'Prior sharing 80%') in record and '0–79%' in record
         assert ('上轮试玩' if lang=='zh' else 'Last round') not in record
         assert '119.05' not in record
+        page.locator('#limit').fill('0')
+        assert page.locator('[data-shift="-1"]').is_disabled()
+        assert page.locator('.route li').count()==1
+        assert page.locator('.blocked').count()==0  # At q=80%, buying is suboptimal even at full budget.
+        fields(copy=0)
+        assert page.locator('.blocked').count()==1
         fields(prior=101)
+        assert page.locator('#policy').is_hidden()
         assert page.locator('#save').is_disabled()
         assert page.locator('[data-go="src-custom"]').is_disabled()
+        fields(prior=50,budget=10000000,win=10000000,loss=10000000,a=10000000,b=10000000,audit=10000000)
+        assert page.locator('[data-shift="1"]').is_disabled()
+        valid_ui()
         fields(prior=100,accuracy=0,win=10000000,loss=10000000,budget=0)
         assert '10,000,000' in page.locator('#answer').inner_text()
         valid_ui()
@@ -240,8 +286,9 @@ with sync_playwright() as pw:
         assert page.locator('[data-go="src-2"]').is_disabled()
         src('stop')
         src('lab')
-        fields(prior=13,accuracy=90,win=333,loss=777,budget=40,a=11,b=29,copy=20)
+        fields(prior=13,accuracy=90,audit=100,win=333,loss=777,budget=40,a=11,b=29,copy=20)
         assert page.locator('#answer').inner_text().count('£0.0004')==3
+        assert page.locator('#net').inner_text()=='£0.0004'
         valid_ui()
         page.locator('#example').click()
         assert page.locator('[name=budget]').input_value()=='130'

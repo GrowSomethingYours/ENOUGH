@@ -318,8 +318,8 @@ function drawUI(){
   <div class="goal">${t('Goal · Maximise average net earnings over repeated trips, after survey fees.','评分目标 · 让多次探险扣除勘测费后的平均净收益最高。')}</div>
   ${sandbox()}
   <div class="grid"><div><div class="frame">${sectionArt()}<div class="bar">
-  ${[[done?t('Odds at decision','决策时成功率'):t('Current odds','当前成功率'),pct(n.good/n.mass),''],[t('Success','成功收益'),'+'+gbp(m.win),'win'],[t('Failure','失败损失'),gbp(-m.loss),'loss']].map(([l,v,c])=>`<div><small>${l}</small><b class="${c}">${v}</b></div>`).join('')}</div></div>
-  ${done?'<div class="note">'+[...game.log.map(e=>name(e.i)+' · '+reading(e.i,e.signal)),name(done)].join(' → ')+'</div>':''}
+  ${[[done?t('Odds at decision','决策时成功率'):t('Current odds','当前成功率'),prob2(n.good/n.mass),''],[t('Success','成功收益'),'+'+gbp(m.win),'win'],[t('Failure','失败损失'),gbp(-m.loss),'loss']].map(([l,v,c])=>`<div><small>${l}</small><b class="${c}">${v}</b></div>`).join('')}</div></div>
+  ${missionTrail()}
   <div class="desktopLesson"></div></div>
   <div class="box" aria-live="polite">${done?verdict():testPanel()}</div></div>
   ${done?lesson():''}

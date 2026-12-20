@@ -87,6 +87,78 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
  .workbench input[type=number],.workbench #title{font-size:16px}
  .challenge .lenses button{min-height:44px;font-size:13px}
 }
+/* A private path during play, an explorable policy after commitment. */
+.trail{padding:14px 18px;margin-top:12px;border:1px solid #cedad3;border-radius:13px;background:#e8eee7;color:#153d42}
+.trail ol,.route{list-style:none;margin:0;padding:0}
+.trail li{position:relative;margin-left:5px;padding:8px 0 0 18px;font-size:14px}
+.trail li:before{content:"";position:absolute;left:-1px;top:0;height:100%;width:2px;background:#8eb7aa}
+.trail li:first-child:before{top:18px}
+.trail li:last-child:before{height:18px}
+.trail li:after{content:"";position:absolute;left:-5px;top:13px;background:#167f70;border-radius:50%;width:10px;height:10px}
+.trail .tip:after{background:#dc5524}
+.trail li>div,.trail summary{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.trail summary span:before{content:"▸  "}.trail [open] summary span:before{content:"▾  "}
+.trail li details{margin:0;padding:0;border:0}
+.trail li details p,.trail p{margin:6px 0 0;color:#446361;font-size:13px}
+.trail details small{display:block;margin-top:8px;color:#426360}
+.sibling{border-left:2px solid #669f94;margin-top:5px;padding-left:9px}
+.trail .tip{font-weight:bold}
+.policy{margin:20px 0 26px;padding:24px 28px;background:#10383e;border-radius:18px;color:#f4f8e9}
+.policy small,.meter label{color:#bde0d8;font:600 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em}
+.meter,.adjust,#constraint,.ref div{display:flex;align-items:center;gap:16px}
+.meter{justify-content:space-between;padding-bottom:16px;border-bottom:1px solid #386065}
+.meter b{display:block;color:#ffc697;font:bold 31px/1.2 Arial;font-variant-numeric:tabular-nums}
+.net{text-align:right}.net b{color:#9ce9ce}
+.adjust{flex:1;max-width:510px;gap:10px}
+.adjust button{border:1px solid #82a5a3;border-radius:50%;width:40px;height:40px;flex-shrink:0;font-size:22px}
+#limit{flex:1;min-width:0;width:100%;accent-color:#ffab68;cursor:pointer;margin:0;height:32px}
+.route{display:flex;align-items:stretch;gap:36px;padding:21px 0}
+.route li{background:#1b4c50;border-radius:12px;position:relative;padding:15px;flex:1;min-width:0}
+.route li:not(:last-child):after{content:"→";position:absolute;left:100%;text-align:center;top:42%;width:36px;color:#9ae7d0;font-size:22px}
+.route h3{margin:5px 0 12px;font-size:21px}
+.fork{display:grid;gap:6px;border-left:1px solid #729f9e;padding-left:12px}
+.fork button{position:relative;text-align:left;padding:8px 10px;border:1px solid #608485;border-radius:8px;font-size:14px}
+.fork button:before{position:absolute;top:50%;right:100%;width:13px;height:1px;content:"";background:#729f9e}
+.fork button span{display:block;font-weight:400;font-size:13px;opacity:.93}
+.fork button[aria-pressed=true]{color:#0d423c;background:#adedd3;border-color:#adedd3}
+.fork button:hover,.adjust button:hover{outline:2px solid #e9f6dd}
+.route .leaf{background:#f1f0e6;color:#123c40;max-width:315px}
+.route .leaf small{color:#4c6661}
+.leaf strong{display:block;font-size:30px;letter-spacing:-.04em;margin-top:18px}
+.leaf span{display:block;margin-top:14px;border-top:1px solid #ccd4ca;padding-top:10px;font-weight:bold}
+#constraint{justify-content:space-between;border-top:1px solid #386065;padding-top:15px;font-size:14px}
+#constraint b{color:#ffd4ac;text-align:right}
+.ref div{gap:9px;flex-wrap:wrap;margin-top:5px}.ref i{color:#93b7ae}
+.blocked{background:#d4d9d9;color:#354749;border-radius:6px;padding:5px 10px}
+.blocked:before{content:"×  ";font-weight:bold}
+.policy *{overflow-wrap:anywhere}
+.policy :focus-visible{outline:3px solid #ffbd80;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+ .trail li:nth-last-child(2),.leaf,.blocked{animation:enter .24s ease-out}
+ @keyframes enter{from{transform:translateY(-5px);opacity:.65}to{transform:none;opacity:1}}
+}
+@media(max-width:960px){
+ .policy{padding:16px}
+ .route{gap:18px}.route li{padding:10px}.route li:not(:last-child):after{width:18px;font-size:16px}
+ .route h3{font-size:17px}.leaf strong{font-size:24px}
+}
+@media(max-width:850px){
+ .meter{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding-bottom:9px}
+ .adjust{grid-column:1/3;grid-row:2;max-width:none}
+ .meter b{font-size:22px}.meter label,.policy small{font-size:11px}
+ .route{display:grid;gap:16px;padding:13px 0}
+ .route li:not(:last-child):after{content:"↓";top:100%;left:16px;line-height:16px}
+ .route h3{display:inline;margin-left:10px;font-size:16px}
+ .fork{border:0;padding:0;margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fork button{padding:6px;line-height:1.3;min-height:48px}
+ .fork button:before{display:none}.fork button span{font-size:12px}
+ .route .leaf{max-width:none}
+ .leaf strong,.leaf span{margin-top:6px;padding:0;border:0;display:inline-block;font-size:15px}
+ .leaf h3:after{content:"";display:block}.leaf strong{margin-right:5px}
+ .leaf span{display:block}.leaf{font-size:13px}
+ #constraint{display:block;padding-top:10px}#constraint b{display:block;text-align:left;margin-top:8px}
+ .ref div{gap:4px}.trail{padding:10px}.trail li{padding-left:13px}
+}
 </style></head><body><main id="app"></main><script>
 'use strict';
 // A row is a possible world including every potential signal, even noisy ones.
@@ -274,7 +346,7 @@ function desk(){
     ${srcButton('audit',labAction(2)+'<span>£50</span>','choice')}
     <p class="note">${t('The audit checks the original IDs with certainty. It tells you only whether the reading was reused. Then you can act or walk away.',
        '本题假设核对原始编号能完全查明两份报告是否同源。查完仍可行动或放弃。')}</p>
-    ${srcButton('lab',t('Skip to calculator →','跳过，直接试算 →'))}</section></div>`;
+    ${srcButton('lab',t('Skip to solution & tree →','跳过，查看答案和决策树 →'))}</section></div>`;
 }
 const prob2=x=>Number((100*x).toFixed(2))+'%';
 function deskResult(){
@@ -309,7 +381,7 @@ function deskResult(){
       <p>½ × ½ = 25%　·　½ × (0.8² + 0.2²) / 2 = 17%</p>
       <p>${[...branches].map(([k,c])=>srcLabel(k)+' · '+prob2(c.good/c.mass)+' → '+labAction(c.pick)).join('<br>')}</p>
       <p>${t('Before fee','扣费前')} ${gbp((value+n.stop)/n.mass)} − ${gbp(n.stop/n.mass)} ≈ ${gbp(value/n.mass)}. ${t('Cash left','余额')} ${gbp(left)}.</p></details>
-      <div class="actions">${srcButton('play',t('Rewind · spend £130 →','回到起点 · 支配 £130 →'),'primary')}${srcButton('lab',t('Calculator','试算'))}</div>
+      <div class="actions">${srcButton('play',t('Rewind · spend £130 →','回到起点 · 支配 £130 →'),'primary')}${srcButton('lab',t('Explore tree →','查看决策树 →'))}</div>
       </section></div>`;
 }
 function beginTrip(params,unit=Math.random()){
@@ -356,7 +428,7 @@ function tripResult(trip){
       'A 看好时，先查来源。若 B 是复制件就放弃，若独立才买 B，且仅在 B 也看好时行动。')}</p>`:''}</div>
     <details><summary>${t('Inspect the full policy','查看完整策略')}</summary>
       ${line(t('First move','第一步'),labAction(root.pick))}${labPath(root)}</details>
-    <div class="actions">${srcButton('lab',t('Edit & save →','更改假设与保存 →'),'primary')}
+    <div class="actions">${srcButton('lab',t('Explore tree →','查看决策树 →'),'primary')}
     ${srcButton('again',t('New draw','重新抽取'))}</div>`;
 }
 function tripView(){
@@ -376,7 +448,7 @@ function tripView(){
     ${line(t('Success at decision time','决策时成功概率'),prob2(n.good/n.mass))}
     ${line(t('Gain / loss','收益 / 损失'),gbp(model.win)+' / '+gbp(-model.loss))}
     ${line(t('Accuracy / prior sharing','准确率 / 同源先验'),params.accuracy+'% / '+params.copy+'%')}
-    <p class="fine">${historyText(tr)}</p>
+    ${reportTrail(tr)}
     ${done?line(t('Underlying trial','试验真实状态'),model.worlds[tr.id].safe?t('Success','成功'):t('Failure','失败')):''}
     </section><section class="box">${done?tripResult(tr):`
     <div class="money"><small>${t('Remaining','剩余预算')}</small><b>${gbp(n.budget)} / ${gbp(model.budget)}</b></div>
@@ -436,10 +508,11 @@ function labView(){
     <input required type="number" min="0" max="${max}" step="1" inputmode="numeric"
       name="${id}" value="${terms[id]}"></label>`;
   return `<div class="intro"><div class="tag">${t('03 / Your decision','03 / 你的决策')}</div>
-  <h1 tabindex="-1">${t('Two reports. How many sources?','两份报告，几个来源？')}</h1>
-  <p>${t('Try a decision of your own. You can act, walk away for £0, or pay for evidence. Maximise expected net value.',
-  '用自己的问题试一次。行动、放弃（收益为 £0），或付费调查。目标是让期望净收益最高。')}</p></div>
+  <h1 tabindex="-1">${t('Which path can you afford?','预算能走到哪一步？')}</h1>
+  <p>${t('Explore one optimal plan. Pick a reading, then change the budget to see which options survive.',
+  '沿一条最优路径探索。点选读数，再调整预算，看看哪些路径还走得通。')}</p></div>
 
+  ${treeFrame()}
   <div class="grid workbench"><form id="terms" class="box">
     <label>${t('Your decision · optional, kept on this page','决策名称 · 可选，仅留在本页')}
     <input id="title" type="text" maxlength="100" placeholder="${t('Should we launch a pilot?','要不要启动试点？')}"></label>
@@ -488,15 +561,12 @@ function worthBuying(params){
   const buy=buyingRanges(params,solve).filter(v=>v.buy);
   return buy.map(v=>v.start===v.end?v.start+'%':v.start+'–'+v.end+'%').join(' / ');
 }
-function labResult(params){
-  const model=reportModel(params),r=solve(model);
-  const audit=afterAgreement(params,solve);
+function labResult({params,root:r,audit,ranges,optimal}){
   const agreement=audit?prob2(audit.n.good/audit.n.mass):t('Impossible','不会发生');
   const warning=accuracyNote(params.accuracy);
-  const ranges=worthBuying(params);
   const gain=(r.best-r.stop)/r.mass;
 
-  const tie=[0,r.send,...r.choices.filter(Boolean).map(c=>c.score)].filter(s=>s===r.best).length>1;
+  const tie=optimal.length>1;
   return `<section class="answerHead"><small>${t('Best first move · before buying','购买前 · 最优第一步')}</small>
     <h2>${labAction(r.pick)}${tie?t(' · tied',' · 并列'):''}</h2>
     ${line(t('Success if both report positive','两份都看好时的成功率'),agreement)}
@@ -518,6 +588,11 @@ function labResult(params){
 function bindLab(){
   const form=$('#terms');
   $('#title').value=personalTitle;
+  let result;
+  const tree=bindTree(budget=>{
+    form.elements.namedItem('budget').value=budget;
+    update();
+  });
   function update(){
     personalTitle=$('#title').value;
     $('#share').textContent=$('#copy').value+'%';
@@ -526,6 +601,8 @@ function bindLab(){
     $('[data-go="src-custom"]').disabled=!valid;
     $('#cap').hidden=true;
     if(!valid){
+      result=null;
+      tree.clear();
       $('#answer').textContent=t('Check the highlighted amounts. Use whole pounds from 0 to 10,000,000 and percentages from 0 to 100.',
         '请检查标出的输入框。英镑填 0 至 10,000,000 的整数，百分比填 0 至 100 的整数。');
       return;
@@ -535,7 +612,9 @@ function bindLab(){
     $('#cap').hidden=Object.keys(pilot).some(k=>k!=='budget'&&terms[k]!==pilot[k]);
     $('#cap').textContent=t('Try a budget of ','试试预算 ')+gbp(target)+' →';
     $('#cap').onclick=()=>{form.elements.namedItem('budget').value=target;update();};
-    $('#answer').innerHTML=labResult(terms);
+    result=analyse(terms);
+    $('#answer').innerHTML=labResult(result);
+    tree.show(result);
   }
   form.onsubmit=e=>e.preventDefault();
   form.oninput=update;
@@ -546,7 +625,8 @@ function bindLab(){
     $('#title').focus();
   };
   $('#save').onclick=()=>{
-    const body=decisionReceipt(terms);
+    if(!result)return;
+    const body=decisionReceipt(result);
     const link=document.createElement('a');
     link.href=URL.createObjectURL(new Blob([body],{type:'text/plain;charset=utf-8'}));
     link.download='ENOUGH-decision.txt';
@@ -563,9 +643,7 @@ function auditPrice(amount){
 function auditPanel(z,p){
   if(!z)return '';
   const {shared,n,value,left,auditNet,branches}=z;
-  const status=left<0?t('The pair exceeds the budget.','预算买不起两份报告。'):
-    left<p.audit?t('Audit exceeds the remaining budget.','余额不足以核查。'):
-    auditNet>n.stop?labAction(2):auditNet===n.stop?t('Audit or decide now · tied','核查或立即决定 · 并列'):labAction(n.pick);
+  const status=auditStatus(z,p);
   return `<section class="result"><b>${t('If both reports are already positive','如果已经读到两份好消息')}</b>
     ${line(t('Chance of sharing now','同源后验概率'),prob2(shared/n.mass))}
     ${line(t('Audit break-even fee, ignoring cap','不考虑预算的核查盈亏平衡价'),'≈ '+auditPrice(value/n.mass))}
@@ -593,15 +671,11 @@ function receiptPath(n,indent='  '){
     ...receiptPath(child,indent+'    ')
   ]);
 }
-function decisionReceipt(p){
-  const r=solve(reportModel(p));
-  const ranges=worthBuying(p);
+function decisionReceipt({params:p,root:r,ranges,optimal:best,audit:z}){
   const rows=['ENOUGH.  /  '+t('Decision receipt','决策收据')];
   if(personalTitle.trim())rows.push(personalTitle.trim());
   const heading=label=>rows.push('',label,'─'.repeat(26));
   heading(t('Current plan · before buying','当前试算 · 尚未购买'));
-  const options=['send','hold',...r.choices.map((_,i)=>i)].filter(k=>typeof k!=='number'||r.choices[k]);
-  const best=options.filter(k=>score(k,r)===r.best);
   rows.push(t('Best first move · ','最优第一步 · ')+best.map(labAction).join(' / '),
     t('Best expected net · ','最优期望净收益 · ')+labMoney(r.best/r.mass),
     t('Improvement over deciding now · ','比立即决定多赚的期望值 · ')+labMoney((r.best-r.stop)/r.mass));
@@ -612,14 +686,11 @@ function decisionReceipt(p){
   rows.push(ranges?t('Buying strictly improves expected net at prior sharing probabilities of ','先调查严格优于立即决定的同源先验区间为 ')+ranges:
     t('No tested sharing probability makes buying strictly better.','没有一个同源先验值能让调查严格优于立即决定。'),
     t('Checked in 1% steps with all other inputs fixed.','其他参数不变，按 1% 的步长逐一计算。'));
-  const z=afterAgreement(p,solve);
   if(z){
     rows.push('',t('If both reports are positive','如果两份报告都看好'),
       t('Chance of sharing · ','同源后验 · ')+prob2(z.shared/z.n.mass),
       t('Break-even audit fee before budget limits ≈ ','未计预算限制的核查临界价 ≈ ')+auditPrice(z.value/z.n.mass),
-      z.left<0?t('The reports alone exceed the budget.','两份报告合计已超预算。'):
-      t('Budget left · ','预算余额 · ')+gbp(z.left)+'   ·   '+(z.left<p.audit?t('Audit unaffordable','余额不足以核查'):
-      z.auditNet>z.n.stop?labAction(2):z.auditNet===z.n.stop?t('Audit or decide now · tied','核查与直接决定并列'):labAction(z.n.pick)));
+      (z.left>=0?t('Budget left · ','预算余额 · ')+gbp(z.left)+'   ·   ':'')+auditStatus(z,p));
     for(const [k,b] of z.branches)rows.push('  '+srcLabel(k)+' · '+t('Success ','成功率 ')+prob2(b.good/b.mass)+' → '+labAction(b.pick));
   }else rows.push(t('Two positive reports are impossible.','两份都看好不可能发生。'));
   if(commitment){
@@ -645,6 +716,183 @@ function decisionReceipt(p){
     t('A shared reading is copied exactly. Separate readings are independent given the outcome.','同源时完全复制观测，异源时给定结果两次观测独立。'),
     t('An audit identifies the source relationship perfectly.','核查可完全确定是否同源。'));
   return rows.join('\n')+'\n';
+}
+
+'use strict';
+// One snapshot drives the calculator, the policy tree and the saved receipt.
+// The solver alone decides which actions are available and which are tied.
+function analyse(p){
+  const params=Object.freeze({...p});
+  const model=reportModel(params);
+  const root=solve(model);
+  const moves=['send','hold',...root.choices.keys()];
+  const optimal=moves.filter(k=>(typeof k!=='number'||root.choices[k])&&score(k,root)===root.best);
+  return {params,model,root,optimal,ranges:worthBuying(params),
+          audit:afterAgreement(params,solve),reference:compareCaps(params,root)};
+}
+
+// Take the most expensive branch of one optimal policy at the largest
+// useful cap. Replay its exact signals even when another plan now wins.
+// A different recommendation alone never marks a purchase unaffordable.
+function costliestBranch(node){
+  const k=node.pick;
+  const move=node.choices[k];
+  if(!move)return {left:node.budget,steps:[]};
+  let chosen;
+  for(const [signal,child] of move.children){
+    const tail=costliestBranch(child);
+    if(!chosen||tail.left<chosen.left)
+      chosen={left:tail.left,steps:[{k,signal},...tail.steps]};
+  }
+  return chosen;
+}
+function compareCaps(p,root){
+  const cap=Math.min(10000000,p.a+p.b+p.audit);
+  const reference=p.budget>=cap?root:solve(reportModel({...p,budget:cap}));
+  const path=costliestBranch(reference);
+  const steps=[];
+  let n=root;
+  for(const step of path.steps){
+    const move=n.choices[step.k];
+    steps.push({...step,blocked:move===null,left:n.budget});
+    if(!move)break;
+    n=move.children.get(step.signal);
+  }
+  return {cap,steps,required:reference.budget-path.left,delta:(reference.best-root.best)/root.mass};
+}
+function auditStatus(z,p){
+  if(z.left<0)return t('The pair exceeds the budget.','预算买不起两份报告。');
+  if(z.left<p.audit)return t('Audit exceeds the remaining budget.','余额不足以核查。');
+  if(z.auditNet===z.n.stop)return t('Audit or decide now · tied','核查与直接决定并列');
+  return labAction(z.auditNet>z.n.stop?2:z.n.pick);
+}
+
+'use strict';
+// During play reveal only purchased readings. Unopened folders are never
+// passed here. After the final action, each reading unlocks its sibling(s).
+function trail(root,steps,done,isReport=false){
+  const action=isReport?labAction:name;
+  const result=isReport?signalLabel:reading;
+  const start=prob2(root.good/root.mass);
+  const rows=steps.map(({at,k,v})=>{
+    const branches=at.choices[k].children;
+    const node=branches.get(v);
+    const label=`<span>${action(k)} · <b>${result(k,v)}</b></span>
+      <strong>${prob2(node.good/node.mass)}</strong>`;
+    const other=done?[...branches].filter(([s])=>s!==v):[];
+    const alternatives=other.map(([s,c])=>
+      `<div class="sibling">${result(k,s)} · ${prob2(c.good/c.mass)} → ${action(c.pick)}</div>`).join('');
+    const odds=prob2(node.mass/at.mass);
+    const before=prob2(at.good/at.mass), after=prob2(node.good/node.mass);
+    const explanation=before===after?t(
+      `This reading had a ${odds} chance. The success estimate still reads ${after}. The next check may now be worth a different amount.`,
+      `这条读数出现的概率为 ${odds}。显示的成功率仍为 ${after}，但下一次调查的价值可能已经改变。`):t(
+      `This reading had a ${odds} chance. Keeping only matching worlds changes the success estimate from ${before} to ${after}.`,
+      `这条读数出现的概率为 ${odds}。只保留与读数相符的可能世界，成功率从 ${before} 更新为 ${after}。`);
+    return `<li><details><summary>${label}</summary><p>${explanation}</p>
+      ${alternatives?`<small>${t('Other readings · best next move','其他可能读数 · 最优下一步')}</small>${alternatives}`:''}
+      </details></li>`;
+  }).join('');
+  return `<section class="trail" aria-live="polite">
+    <small>${t('Your path · chance of success','你的路径 · 成功概率')}</small>
+    <ol><li><div><span>${t('Start','起点')}</span><strong>${start}</strong></div></li>${rows}
+    <li class="tip">${done?action(done):t('Your next move…','下一步由你决定…')}</li></ol>
+    ${rows?`<p>${done?t('Open a reading to review its branches.','点开读数，复盘不同分支。'):t('Open a reading to see how the odds changed.','点开已知读数，看看概率如何变化。')}</p>`:''}
+  </section>`;
+}
+function missionTrail(){
+  return trail(game.root,game.log.map(({n,i,signal})=>({at:n,k:i,v:signal})),game.done);
+}
+function reportTrail(trip){
+  const observed=trip.steps.filter(({k})=>typeof k==='number')
+    .map(({at,k})=>({at,k,v:trip.seen[k]}));
+  return trail(trip.root,observed,trip.done,true);
+}
+
+// The exploration view is separate from the played round. Changing a
+// branch here cannot replace a random draw or alter the player's grade.
+function treeFrame(){
+  return `<section id="policy" class="policy">
+    <div class="meter">
+      <div><label for="limit">${t('Investigation budget','调查预算')}</label><b id="amount"></b></div>
+      <div class="adjust">
+        <button type="button" data-shift="-1" aria-label="${t('Remove one pound','减一英镑')}">−</button>
+        <input id="limit" type="range" min="0" step="1">
+        <button type="button" data-shift="1" aria-label="${t('Add one pound','加一英镑')}">+</button>
+      </div>
+      <div class="net"><small>${t('Best expected net','最优期望净收益')}</small><b id="net" aria-live="polite"></b></div>
+    </div>
+    <div id="route"></div><div id="constraint" aria-live="polite"></div>
+  </section>`;
+}
+function routeView(result,path){
+  let n=result.root;
+  const steps=[];
+  while(typeof n.pick==='number'){
+    const k=n.pick;
+    const branches=n.choices[k].children;
+    const depth=steps.length;
+    const selected=branches.has(path[depth])?path[depth]:branches.keys().next().value;
+    const buttons=[...branches].map(([signal,child])=>{
+      const active=signal===selected;
+      return `<button type="button" data-depth="${depth}" data-signal="${signal}" aria-pressed="${active}">
+        ${signalLabel(k,signal)}<span>${active?'→ ':''}${labAction(child.pick)}</span></button>`;
+    }).join('');
+    steps.push(`<li><small>${t('Step','步骤')} 0${depth+1} · ${gbp(result.model.cost[k])}</small>
+      <h3>${labAction(k)}</h3><div class="fork">${buttons}</div></li>`);
+    n=branches.get(selected);
+  }
+  steps.push(`<li class="leaf"><small>${t('Decision','决策')}</small><h3>${labAction(n.pick)}</h3>
+    <strong>${prob2(n.good/n.mass)}</strong>${t('success chance','成功概率')}
+    <span>${gbp(n.budget)} ${t('left','剩余')}</span></li>`);
+  return `<ol class="route">${steps.join('')}</ol>`;
+}
+function capView({reference,model}){
+  const {steps,required,delta}=reference;
+  if(!steps.length)return t('Even at the largest useful budget, deciding immediately is optimal.',
+    '即使预算足够支付全部调查费，立即决定仍为最优。');
+  const chain=steps.map(({k,signal,blocked,left})=>{
+    if(blocked)return `<span class="blocked">${labAction(k)} · ${t('short by ','还差 ')}${gbp(model.cost[k]-left)}</span>`;
+    return `<span>${k===2?t('Audit · ','核查 · ')+srcLabel(signal):'AB'[k]+' '+signalLabel(k,signal)}</span>`;
+  }).join('<i>→</i>');
+  return `<div class="ref"><small>${t('Reference path · spend','对照路径 · 需花费')} · ${gbp(required)}</small>
+    <div>${chain}</div></div>
+    <b>${delta?t('Budget reduces expected net by ','预算限制使期望收益减少 ')+labMoney(delta):
+      t('No expected value lost','期望收益未受损')}</b>`;
+}
+function bindTree(changeBudget){
+  const panel=$('#policy'),slider=$('#limit'),route=$('#route');
+  const buttons=panel.querySelectorAll('[data-shift]');
+  let current,path=[];
+  slider.oninput=()=>changeBudget(slider.valueAsNumber);
+  for(const button of buttons)button.onclick=()=>changeBudget(current.params.budget+Number(button.dataset.shift));
+  route.onclick=e=>{
+    const button=e.target.closest('[data-signal]');
+    if(!button)return;
+    const depth=Number(button.dataset.depth);
+    path=Array.from(route.querySelectorAll('[aria-pressed="true"]'),b=>b.dataset.signal).slice(0,depth);
+    path.push(button.dataset.signal);
+    route.innerHTML=routeView(current,path);
+    route.querySelector(`[data-depth="${depth}"][aria-pressed="true"]`).focus({preventScroll:true});
+  };
+  return {
+    clear(){panel.hidden=true;current=null;},
+    show(result){
+      current=result;
+      path=[];
+      panel.hidden=false;
+      const {params,root,reference}=result;
+      slider.max=Math.max(1,params.budget,reference.cap);
+      slider.value=params.budget;
+      slider.setAttribute('aria-valuetext',gbp(params.budget));
+      buttons[0].disabled=params.budget===0;
+      buttons[1].disabled=params.budget===10000000;
+      $('#amount').textContent=gbp(params.budget);
+      $('#net').textContent=labMoney(root.best/root.mass);
+      route.innerHTML=routeView(result,path);
+      $('#constraint').innerHTML=capView(result);
+    }
+  };
 }
 
 'use strict';
@@ -967,8 +1215,8 @@ function drawUI(){
   <div class="goal">${t('Goal · Maximise average net earnings over repeated trips, after survey fees.','评分目标 · 让多次探险扣除勘测费后的平均净收益最高。')}</div>
   ${sandbox()}
   <div class="grid"><div><div class="frame">${sectionArt()}<div class="bar">
-  ${[[done?t('Odds at decision','决策时成功率'):t('Current odds','当前成功率'),pct(n.good/n.mass),''],[t('Success','成功收益'),'+'+gbp(m.win),'win'],[t('Failure','失败损失'),gbp(-m.loss),'loss']].map(([l,v,c])=>`<div><small>${l}</small><b class="${c}">${v}</b></div>`).join('')}</div></div>
-  ${done?'<div class="note">'+[...game.log.map(e=>name(e.i)+' · '+reading(e.i,e.signal)),name(done)].join(' → ')+'</div>':''}
+  ${[[done?t('Odds at decision','决策时成功率'):t('Current odds','当前成功率'),prob2(n.good/n.mass),''],[t('Success','成功收益'),'+'+gbp(m.win),'win'],[t('Failure','失败损失'),gbp(-m.loss),'loss']].map(([l,v,c])=>`<div><small>${l}</small><b class="${c}">${v}</b></div>`).join('')}</div></div>
+  ${missionTrail()}
   <div class="desktopLesson"></div></div>
   <div class="box" aria-live="polite">${done?verdict():testPanel()}</div></div>
   ${done?lesson():''}

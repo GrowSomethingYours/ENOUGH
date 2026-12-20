@@ -21,10 +21,11 @@ function labView(){
     <input required type="number" min="0" max="${max}" step="1" inputmode="numeric"
       name="${id}" value="${terms[id]}"></label>`;
   return `<div class="intro"><div class="tag">${t('03 / Your decision','03 / 你的决策')}</div>
-  <h1 tabindex="-1">${t('Two reports. How many sources?','两份报告，几个来源？')}</h1>
-  <p>${t('Try a decision of your own. You can act, walk away for £0, or pay for evidence. Maximise expected net value.',
-  '用自己的问题试一次。行动、放弃（收益为 £0），或付费调查。目标是让期望净收益最高。')}</p></div>
+  <h1 tabindex="-1">${t('Which path can you afford?','预算能走到哪一步？')}</h1>
+  <p>${t('Explore one optimal plan. Pick a reading, then change the budget to see which options survive.',
+  '沿一条最优路径探索。点选读数，再调整预算，看看哪些路径还走得通。')}</p></div>
 
+  ${treeFrame()}
   <div class="grid workbench"><form id="terms" class="box">
     <label>${t('Your decision · optional, kept on this page','决策名称 · 可选，仅留在本页')}
     <input id="title" type="text" maxlength="100" placeholder="${t('Should we launch a pilot?','要不要启动试点？')}"></label>
@@ -73,15 +74,12 @@ function worthBuying(params){
   const buy=buyingRanges(params,solve).filter(v=>v.buy);
   return buy.map(v=>v.start===v.end?v.start+'%':v.start+'–'+v.end+'%').join(' / ');
 }
-function labResult(params){
-  const model=reportModel(params),r=solve(model);
-  const audit=afterAgreement(params,solve);
+function labResult({params,root:r,audit,ranges,optimal}){
   const agreement=audit?prob2(audit.n.good/audit.n.mass):t('Impossible','不会发生');
   const warning=accuracyNote(params.accuracy);
-  const ranges=worthBuying(params);
   const gain=(r.best-r.stop)/r.mass;
 
-  const tie=[0,r.send,...r.choices.filter(Boolean).map(c=>c.score)].filter(s=>s===r.best).length>1;
+  const tie=optimal.length>1;
   return `<section class="answerHead"><small>${t('Best first move · before buying','购买前 · 最优第一步')}</small>
     <h2>${labAction(r.pick)}${tie?t(' · tied',' · 并列'):''}</h2>
     ${line(t('Success if both report positive','两份都看好时的成功率'),agreement)}
@@ -103,6 +101,11 @@ function labResult(params){
 function bindLab(){
   const form=$('#terms');
   $('#title').value=personalTitle;
+  let result;
+  const tree=bindTree(budget=>{
+    form.elements.namedItem('budget').value=budget;
+    update();
+  });
   function update(){
     personalTitle=$('#title').value;
     $('#share').textContent=$('#copy').value+'%';
@@ -111,6 +114,8 @@ function bindLab(){
     $('[data-go="src-custom"]').disabled=!valid;
     $('#cap').hidden=true;
     if(!valid){
+      result=null;
+      tree.clear();
       $('#answer').textContent=t('Check the highlighted amounts. Use whole pounds from 0 to 10,000,000 and percentages from 0 to 100.',
         '请检查标出的输入框。英镑填 0 至 10,000,000 的整数，百分比填 0 至 100 的整数。');
       return;
@@ -120,7 +125,9 @@ function bindLab(){
     $('#cap').hidden=Object.keys(pilot).some(k=>k!=='budget'&&terms[k]!==pilot[k]);
     $('#cap').textContent=t('Try a budget of ','试试预算 ')+gbp(target)+' →';
     $('#cap').onclick=()=>{form.elements.namedItem('budget').value=target;update();};
-    $('#answer').innerHTML=labResult(terms);
+    result=analyse(terms);
+    $('#answer').innerHTML=labResult(result);
+    tree.show(result);
   }
   form.onsubmit=e=>e.preventDefault();
   form.oninput=update;
@@ -131,7 +138,8 @@ function bindLab(){
     $('#title').focus();
   };
   $('#save').onclick=()=>{
-    const body=decisionReceipt(terms);
+    if(!result)return;
+    const body=decisionReceipt(result);
     const link=document.createElement('a');
     link.href=URL.createObjectURL(new Blob([body],{type:'text/plain;charset=utf-8'}));
     link.download='ENOUGH-decision.txt';
@@ -148,9 +156,7 @@ function auditPrice(amount){
 function auditPanel(z,p){
   if(!z)return '';
   const {shared,n,value,left,auditNet,branches}=z;
-  const status=left<0?t('The pair exceeds the budget.','预算买不起两份报告。'):
-    left<p.audit?t('Audit exceeds the remaining budget.','余额不足以核查。'):
-    auditNet>n.stop?labAction(2):auditNet===n.stop?t('Audit or decide now · tied','核查或立即决定 · 并列'):labAction(n.pick);
+  const status=auditStatus(z,p);
   return `<section class="result"><b>${t('If both reports are already positive','如果已经读到两份好消息')}</b>
     ${line(t('Chance of sharing now','同源后验概率'),prob2(shared/n.mass))}
     ${line(t('Audit break-even fee, ignoring cap','不考虑预算的核查盈亏平衡价'),'≈ '+auditPrice(value/n.mass))}
@@ -178,15 +184,11 @@ function receiptPath(n,indent='  '){
     ...receiptPath(child,indent+'    ')
   ]);
 }
-function decisionReceipt(p){
-  const r=solve(reportModel(p));
-  const ranges=worthBuying(p);
+function decisionReceipt({params:p,root:r,ranges,optimal:best,audit:z}){
   const rows=['ENOUGH.  /  '+t('Decision receipt','决策收据')];
   if(personalTitle.trim())rows.push(personalTitle.trim());
   const heading=label=>rows.push('',label,'─'.repeat(26));
   heading(t('Current plan · before buying','当前试算 · 尚未购买'));
-  const options=['send','hold',...r.choices.map((_,i)=>i)].filter(k=>typeof k!=='number'||r.choices[k]);
-  const best=options.filter(k=>score(k,r)===r.best);
   rows.push(t('Best first move · ','最优第一步 · ')+best.map(labAction).join(' / '),
     t('Best expected net · ','最优期望净收益 · ')+labMoney(r.best/r.mass),
     t('Improvement over deciding now · ','比立即决定多赚的期望值 · ')+labMoney((r.best-r.stop)/r.mass));
@@ -197,14 +199,11 @@ function decisionReceipt(p){
   rows.push(ranges?t('Buying strictly improves expected net at prior sharing probabilities of ','先调查严格优于立即决定的同源先验区间为 ')+ranges:
     t('No tested sharing probability makes buying strictly better.','没有一个同源先验值能让调查严格优于立即决定。'),
     t('Checked in 1% steps with all other inputs fixed.','其他参数不变，按 1% 的步长逐一计算。'));
-  const z=afterAgreement(p,solve);
   if(z){
     rows.push('',t('If both reports are positive','如果两份报告都看好'),
       t('Chance of sharing · ','同源后验 · ')+prob2(z.shared/z.n.mass),
       t('Break-even audit fee before budget limits ≈ ','未计预算限制的核查临界价 ≈ ')+auditPrice(z.value/z.n.mass),
-      z.left<0?t('The reports alone exceed the budget.','两份报告合计已超预算。'):
-      t('Budget left · ','预算余额 · ')+gbp(z.left)+'   ·   '+(z.left<p.audit?t('Audit unaffordable','余额不足以核查'):
-      z.auditNet>z.n.stop?labAction(2):z.auditNet===z.n.stop?t('Audit or decide now · tied','核查与直接决定并列'):labAction(z.n.pick)));
+      (z.left>=0?t('Budget left · ','预算余额 · ')+gbp(z.left)+'   ·   ':'')+auditStatus(z,p));
     for(const [k,b] of z.branches)rows.push('  '+srcLabel(k)+' · '+t('Success ','成功率 ')+prob2(b.good/b.mass)+' → '+labAction(b.pick));
   }else rows.push(t('Two positive reports are impossible.','两份都看好不可能发生。'));
   if(commitment){

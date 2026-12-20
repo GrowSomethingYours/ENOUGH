@@ -116,6 +116,8 @@ run(fs.readFileSync(require.resolve('./engine'),'utf8'));
 run(fs.readFileSync(require.resolve('./lab'),'utf8'));
 run(fs.readFileSync(require.resolve('./source-ui'),'utf8'));
 run(fs.readFileSync(require.resolve('./report-ui'),'utf8'));
+run(fs.readFileSync(require.resolve('./strategy'),'utf8'));
+run(fs.readFileSync(require.resolve('./tree'),'utf8'));
 run(fs.readFileSync(require.resolve('./interface'),'utf8'));
 let reveals=0;
 function checkGates(gates){
@@ -223,7 +225,7 @@ assert.throws(()=>solve({...ice,worlds:[{...ice.worlds[0],weight:100000000},ice.
 const {afterAgreement}=require('./lab');
 const pilot=JSON.parse(run('JSON.stringify(pilot)'));
 const z=afterAgreement(pilot,solve);
-assert.match(run('labResult(pilot)'),/85.71%/);
+assert.match(run('labResult(analyse(pilot))'),/85.71%/);
 assert.deepEqual([z.n.mass,z.shared,z.n.good,z.value,z.auditNet,z.left],
   [42000000,25000000,36000000,5000000000,8900000000,50]);
 assert.equal(z.branches.get('0').pick,'send');
@@ -269,12 +271,12 @@ assert.match(select('#app').innerHTML,/59.52%/);
 assert.match(select('#app').innerHTML,/119.05/);
 run("sourceCommand('play');drawUI()");
 assert.match(select('#app').innerHTML,/£130/);
-assert.match(run('labResult(pilot)'),/£50/);
+assert.match(run('labResult(analyse(pilot))'),/£50/);
 assert.equal(run('labMoney(-0.0004)'),'−£0.0004');
 assert.equal(run('labMoney(0.00000001)'),'£0.00000001');
 const tiny={prior:13,accuracy:90,copy:20,win:333,loss:777,budget:40,a:11,b:29};
 assert.equal(solve(reportModel(tiny)).best,40000);
-assert.equal(run('labResult('+JSON.stringify({...tiny,audit:50})+')').split('£0.0004').length-1,3);
+assert.equal(run('labResult(analyse('+JSON.stringify({...tiny,audit:50})+'))').split('£0.0004').length-1,3);
 for(const [accuracy,net] of [[20,190],[0,480],[50,0]]){
   const r=solve(reportModel({...example,accuracy}));
   assert.equal(r.best/r.mass,net);
@@ -293,20 +295,20 @@ assert.equal(solve(reportModel(transfer)).best,6880000000);
 assert.match(run('accuracyNote(20)'),/80%/);
 assert.match(run('accuracyNote(50)'),/no information/);
 assert.equal(run('accuracyNote(80)'),'');
-assert.match(run('labResult({...pilot,prior:0,accuracy:100})'),/Impossible/);
+assert.match(run('labResult(analyse({...pilot,prior:0,accuracy:100}))'),/Impossible/);
 
 // The receipt must survive budget edits without rewriting the earlier round.
 run("expedition=beginTrip(pilot,0.05);[0,2,1,'send'].forEach(k=>takeStep(expedition,k))");
-const text=run('decisionReceipt({...pilot,budget:129})');
+const text=run('decisionReceipt(analyse({...pilot,budget:129}))');
 assert.match(text,/Budget £129/);
 assert.match(text,/Best expected net · £10\n/);
 assert.match(text,/Last round[\s\S]+Budget £130[\s\S]+Realised net · £870/);
 assert.match(text,/£211\.90/);
 assert.doesNotMatch(text,/[{}]|undefined|NaN/);
-assert.match(run('decisionReceipt('+JSON.stringify({...tiny,audit:50})+')'),/£0\.0004/);
+assert.match(run('decisionReceipt(analyse('+JSON.stringify({...tiny,audit:50})+'))'),/£0\.0004/);
 run("expedition=beginTrip(pilot,0.05);takeStep(expedition,0)");
-assert.match(run('decisionReceipt(pilot)'),/ended before a final choice/);
-assert.doesNotMatch(run('decisionReceipt(pilot)'),/Realised net/);
+assert.match(run('decisionReceipt(analyse(pilot))'),/ended before a final choice/);
+assert.doesNotMatch(run('decisionReceipt(analyse(pilot))'),/Realised net/);
 
 console.log('PASS · two missions, limits, invalid inputs, 1,600 policy comparisons, build parity');
 console.log('PASS · 362 price points across both slider ranges');
@@ -314,3 +316,32 @@ console.log('PASS · '+reveals+' rendered survey paths, repriced strategy and fe
 console.log('PASS · dense choices and custom payoffs, budgets, zero fees and ties');
 console.log('PASS · 101 source settings, 250 report policy comparisons, extremes and invalid models');
 console.log('PASS · audit prices, 101 three-signal policy comparisons, hidden prediction, reverse readings, sub-penny scores and transfer case');
+
+// Replay the reference purchases under every whole-pound cap. A report
+// may be available in the new policy even if its old branch is blocked.
+for(let budget=0;budget<=130;budget++){
+  const {root,reference}=run('analyse({...pilot,budget:'+budget+'})');
+  assert.equal(reference.required,130);
+  const block=reference.steps.find(s=>s.blocked);
+  assert.equal(block?.k,budget<20?0:budget<70?2:budget<130?1:undefined);
+  assert.equal(reference.delta,50-root.best/root.mass);
+  assert.equal(root.best/root.mass,budget<80?0:budget<130?10:50);
+}
+for(const copy of [0,50,100]){
+  for(const budget of [0,1,45,85,110,400]){
+    const {reference,root,model}=run('analyse('+JSON.stringify({...pilot,copy,budget,a:40,b:30,audit:5})+')');
+    let state=root;
+    for(const step of reference.steps){
+      assert.equal(step.blocked,!state.choices[step.k]);
+      assert.equal(step.blocked,model.cost[step.k]>state.budget);
+      if(step.blocked)break;
+      state=state.choices[step.k].children.get(step.signal);
+    }
+  }
+}
+assert.equal(run('analyse({...pilot,accuracy:50}).reference.steps.length'),0);
+assert.equal(run('analyse({...pilot,a:0,b:0,audit:0,budget:0}).reference.required'),0);
+assert.equal(run('analyse({...pilot,copy:100}).reference.delta'),0);
+assert.equal(run('analyse({...pilot,budget:129}).reference.steps.at(-1).left'),59);
+assert.equal(run('analyse({...pilot,budget:129}).root.choices[0].children.get("1").pick'),1);
+console.log('PASS · 131 budget caps, alternate prices, free and uninformative evidence');

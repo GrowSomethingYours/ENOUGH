@@ -53,7 +53,7 @@ function desk(){
     ${srcButton('audit',labAction(2)+'<span>£50</span>','choice')}
     <p class="note">${t('The audit checks the original IDs with certainty. It tells you only whether the reading was reused. Then you can act or walk away.',
        '本题假设核对原始编号能完全查明两份报告是否同源。查完仍可行动或放弃。')}</p>
-    ${srcButton('lab',t('Skip to calculator →','跳过，直接试算 →'))}</section></div>`;
+    ${srcButton('lab',t('Skip to solution & tree →','跳过，查看答案和决策树 →'))}</section></div>`;
 }
 const prob2=x=>Number((100*x).toFixed(2))+'%';
 function deskResult(){
@@ -88,7 +88,7 @@ function deskResult(){
       <p>½ × ½ = 25%　·　½ × (0.8² + 0.2²) / 2 = 17%</p>
       <p>${[...branches].map(([k,c])=>srcLabel(k)+' · '+prob2(c.good/c.mass)+' → '+labAction(c.pick)).join('<br>')}</p>
       <p>${t('Before fee','扣费前')} ${gbp((value+n.stop)/n.mass)} − ${gbp(n.stop/n.mass)} ≈ ${gbp(value/n.mass)}. ${t('Cash left','余额')} ${gbp(left)}.</p></details>
-      <div class="actions">${srcButton('play',t('Rewind · spend £130 →','回到起点 · 支配 £130 →'),'primary')}${srcButton('lab',t('Calculator','试算'))}</div>
+      <div class="actions">${srcButton('play',t('Rewind · spend £130 →','回到起点 · 支配 £130 →'),'primary')}${srcButton('lab',t('Explore tree →','查看决策树 →'))}</div>
       </section></div>`;
 }
 function beginTrip(params,unit=Math.random()){
@@ -135,7 +135,7 @@ function tripResult(trip){
       'A 看好时，先查来源。若 B 是复制件就放弃，若独立才买 B，且仅在 B 也看好时行动。')}</p>`:''}</div>
     <details><summary>${t('Inspect the full policy','查看完整策略')}</summary>
       ${line(t('First move','第一步'),labAction(root.pick))}${labPath(root)}</details>
-    <div class="actions">${srcButton('lab',t('Edit & save →','更改假设与保存 →'),'primary')}
+    <div class="actions">${srcButton('lab',t('Explore tree →','查看决策树 →'),'primary')}
     ${srcButton('again',t('New draw','重新抽取'))}</div>`;
 }
 function tripView(){
@@ -155,7 +155,7 @@ function tripView(){
     ${line(t('Success at decision time','决策时成功概率'),prob2(n.good/n.mass))}
     ${line(t('Gain / loss','收益 / 损失'),gbp(model.win)+' / '+gbp(-model.loss))}
     ${line(t('Accuracy / prior sharing','准确率 / 同源先验'),params.accuracy+'% / '+params.copy+'%')}
-    <p class="fine">${historyText(tr)}</p>
+    ${reportTrail(tr)}
     ${done?line(t('Underlying trial','试验真实状态'),model.worlds[tr.id].safe?t('Success','成功'):t('Failure','失败')):''}
     </section><section class="box">${done?tripResult(tr):`
     <div class="money"><small>${t('Remaining','剩余预算')}</small><b>${gbp(n.budget)} / ${gbp(model.budget)}</b></div>

@@ -1,9 +1,26 @@
-# ENOUGH. | What would you pay for certainty?
+# ENOUGH.
 
-Code Olympics Winter 2026 · Precision · An offline decision experiment
+**Before you buy a second report, check whether it contains a second observation.**
 
-Open **ENOUGH.html** in a browser, without a server. Choose English or Chinese at the top.
-Two fictional missions lead to a source audit, a replay and an editable decision calculator. No accounts, network requests, real money or field data. All inputs stay in the page until you explicitly download a local text record.
+At an ice station, two reports recommend the same trial. You have £50 left. Do you act, walk away, or spend it all to find out if the reports share a source?
+
+**Code Olympics Winter 2026 · Precision**  |  English / 中文  |  [57-second demo](docs/demo.mp4)  |  [Run the tests](#reproduce)
+
+**Play offline** · Download [ENOUGH.html](ENOUGH.html) and open the saved file in a browser. Start in Ice for all three acts, or choose **03 / Source** for the question above. No install or account required.
+
+![Two positive reports with unknown origins. The player can act, walk away or pay £50 to audit the source.](docs/source.png)
+
+## Try it in a minute
+
+1. In **03 / Source**, choose before looking up the solution. Switch between **Independent** and **Shared**. What changed while both reports stayed positive?
+2. Choose **Explore tree**. Now you control the budget before either report has been bought. Click a reading to follow its branch.
+3. Press **−** once. Which purchase becomes impossible on the original path? Can you still make that purchase in a different order?
+
+## Check the result
+
+Run `node test.js` from the repository root with Node.js 20+. No package installation required. The tests compare the solver with independently enumerated policies, cover each whole-pound budget from £0 to £130 in the example, and check the shipped HTML against the build.
+
+All scenarios are fictional. The game runs locally with no network calls. Downloading a decision record saves a text file on your device. The optional [browser checks](#reproduce) cover keyboard controls, narrow screens and exports. [AI use](#ai-use) is documented below.
 
 ## Why check the source?
 
@@ -17,7 +34,10 @@ Ice and Rift show a trail under the landscape. Buy a reading and open it to see 
 
 Source starts with two positive reports. Play the opening question, then rewind for a fresh round. You can also explicitly skip to the solution. The trail on a fresh round reveals only purchases. The tree in **Explore tree** shows one optimal plan from scratch. Select an outcome to expand its continuation. The net figure is the expected value over all outcomes, while the terminal card reports the probability and remaining funds on the selected path. The choice of branch cannot affect a previous round or grade.
 
-## A one-minute source challenge
+<details>
+<summary><strong>Source walkthrough and budget explanation · spoilers</strong></summary>
+
+### Source walkthrough
 
 1. Open **03 / Source**. You have two favourable reports and £50 left. Commit to acting, leaving or auditing. The explorer shows both possible sources after your choice. The reports stay positive as you switch between **Independent** and **Shared**.
 2. **Rewind** for a fresh, unconditional draw. Buy A. After a positive, check the source before buying B. A copy cannot improve your information. If independent, read B and act only on two positives. All other paths stop. The page evaluates reached actions with optimal follow-up. The realised cash result is separate.
@@ -25,11 +45,13 @@ Source starts with two positive reports. Play the opening question, then rewind 
 
 The **desk** is a conditional question about two reports already bought. The **calculator** starts with zero purchases and also shows the hypothetical decision after two positives, including whether the budget permits it. The break-even price measures willingness to pay before a cash limit. The fee itself must fit in the remaining budget.
 
-## Why a path can disappear
+### Why a path can disappear
 
 strategy.js builds a single analysis for the tree, calculator and downloaded receipt. It also solves a reference case with enough budget for all three tests, subject to the £10,000,000 input ceiling. It follows a maximum-spend path in that optimal plan and replays its exact sequence under the current cap. A grey label appears only when the solver returns a null choice for the next unpurchased test. It does not mean that the test is unavailable in every order.
 
 At £129, buying A and auditing leaves £59. B costs £60. The new policy skips the audit and can still buy B after a favourable A. The first move stays the same and the best expected net drops by £40. The reference line stays fixed when inspecting other branches. Changing the cap, prices or assumptions recomputes the model.
+
+</details>
 
 ## Assumptions
 
@@ -39,13 +61,17 @@ Below 50% symmetric accuracy, reverse each label. At 20%, reading a negative as 
 
 The calculator shows one optimal continuation, marks first-move ties, and can save an offline decision record. Amounts use whole GBP from 0 through 10,000,000 and probabilities use integer percentages. The calculator shows expected pounds with up to eight fractional digits, including sub-penny differences. It rounds the agreement probability to two decimal places and branch probabilities to one. Comparisons use the underlying integer scores.
 
-## A one-minute review of the missions
+<details>
+<summary><strong>Ice and Rift walkthrough · spoilers</strong></summary>
+
 
 1. In Ice, send immediately. Switch worlds after committing. The same observations allow two outcomes. The decision grade stays fixed even when the realised return changes sign.
 2. Replay and buy the echo. Follow the echo. Open God mode for the calculations. Move the full survey price to £13,200. The best plan buys certainty only on a negative echo. Select **Try this price** and buy the echo again. The hidden route and readings stay fixed. The new price makes the bore affordable after the echo.
 3. In Rift, each single bore has zero standalone gross value. Buy A. If it is blocked stay, otherwise buy B and send only if open. Compare with buying both results up front.
 
 Switching missions or selecting Reset & redraw restores default prices and samples again. Challenge the model lets you preview and play with custom financial terms on the same world tables. Preview leaves the current game alone. Playing those terms starts a new draw. The alternate world is a compatible illustration selected by order, with no random draw. The price slider previews a fresh solution and leaves the completed grade unchanged. **Try this price** starts a labelled practice round using the original draw, even if you are viewing its opposite. A practice round scores the new choices under the new price, ignoring knowledge from previous rounds. It does not measure blind performance.
+
+</details>
 
 ## Reproduce
 
@@ -100,4 +126,4 @@ lab.js retains separate possible worlds for shared and independent readings. Eac
 
 ## AI use
 
-The participant defined the central question about when to stop collecting evidence and proposed combining decision quality, counterfactual worlds and limited budgets. OpenAI Codex designed the fictional scenarios and wrote the solver, interface, illustrations, build, tests and documentation. Codex ran automated checks. The participant requested independent critiques from other AI tools. They flagged gate symbols, sparse choices and limited transfer beyond two scenarios. Codex implemented and tested the revisions, including the two-report calculator. A further AI review suggested asking for a prediction before showing the solution, explaining reverse signals and preserving sub-penny differences. Codex implemented these changes and corrected the review’s numerical explanation by checking the joint probabilities. The participant explored paying to verify the origin of evidence. An AI reviewer proposed the £130 ordering challenge. Codex checked the calculations, extended the model and implemented the audit, replay, readable receipt and tests. The participant proposed keeping the three-act structure while letting players explore evidence as it arrives. Codex implemented the trail, interactive policy view and tests. The mathematical methods (value of information, conditioning and backward induction) are established. This project makes no claim of a new algorithm or measured AI performance. No external project code is included.
+The participant defined the central question about when to stop collecting evidence and proposed combining decision quality, counterfactual worlds and limited budgets. OpenAI Codex designed the fictional scenarios and wrote the solver, interface, illustrations, build, tests and documentation. Codex ran automated checks. The participant requested independent critiques from other AI tools. They flagged gate symbols, sparse choices and limited transfer beyond two scenarios. Codex implemented and tested the revisions, including the two-report calculator. A further AI review suggested asking for a prediction before showing the solution, explaining reverse signals and preserving sub-penny differences. Codex implemented these changes and corrected the review’s numerical explanation by checking the joint probabilities. The participant explored paying to verify the origin of evidence. An AI reviewer proposed the £130 ordering challenge. Codex checked the calculations, extended the model and implemented the audit, replay, readable receipt and tests. The participant proposed keeping the three-act structure while letting players explore evidence as it arrives. Codex implemented the trail, interactive policy view and tests. Codex also prepared the README, a static entry page and a captioned demo from selected browser rounds. The cursor and captions were added during editing. The mathematical methods (value of information, conditioning and backward induction) are established. This project makes no claim of a new algorithm or measured AI performance. No external project code is included.

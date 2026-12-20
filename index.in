@@ -252,6 +252,9 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
 .decision-label,.survey-label{display:block;font-weight:700;color:#164f48;font-size:16px;line-height:1.4}
 .decision-label{border-top:1px solid #b8cdc5;margin:18px 0 8px;padding-top:14px}
 .survey-label+p{margin:4px 0;font-size:14px}
+.mission .box>.choice,.bid .box>.choice,.mission .test,.mission .duo button{font-size:17px;font-weight:600;min-height:50px}
+.mission .box>.choice,.bid .box>.choice{align-items:center;color:#134c46;border-color:#81a99c}
+@media(max-width:480px){.mission .test,.mission .duo button{font-size:15px}}
 </style></head><body><main id="app"></main><script>
 /* ENGINE */
 /* LAB */

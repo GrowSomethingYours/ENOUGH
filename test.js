@@ -372,7 +372,7 @@ for(const id of [0,1,2,3]){
   assert.equal(go('0'),bought);
   go('send');
   const grade=run('grade()');
-  go('predict-yes');
+  assert.match(go('predict-yes'),id<2?/had been blocked/:/had been open/);
   go('mirror');
   assert.equal(run('grade()'),grade);
   assert.notEqual(run('game.shown'),id);
@@ -384,7 +384,10 @@ for(const id of [0,1,2,3]){
   }
 }
 run("start(1,undefined,2)");
-go('0');go('1');go('hold');go('judge');go('riddle');
+const firstGate=go('0');
+assert.doesNotMatch(firstGate,/Check the other|Optimal|£17,000|skip B/i);
+assert.match(firstGate,/What would you do next/);
+go('1');go('hold');go('judge');go('riddle');
 assert.match(go('avoid50'),/Correct\. A blocks 50/);
 go('next');go('src-reset');
 for(const key of ['src-hold','src-send','src-audit']){

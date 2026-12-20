@@ -36,6 +36,8 @@ def keyboard_story(browser, lang):
             assert word not in raw,word
     clean()
     assert ('随机开局' if lang=='zh' else 'Random start') in page.locator('.draw-note').inner_text()
+    assert page.locator('.box button.choice').count()==3
+    assert len(set(page.locator('.box button.choice').evaluate_all('xs=>xs.map(x=>getComputedStyle(x).fontSize)')))==1
     key('bet-hold')
     clean()
     assert all(x in page.locator('.test').all_inner_texts()[0] for x in ['80%','90.32%','36.84%'])

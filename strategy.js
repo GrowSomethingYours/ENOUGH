@@ -41,8 +41,8 @@ function compareCaps(p,root){
   return {cap,steps,required:reference.budget-path.left,delta:(reference.best-root.best)/root.mass};
 }
 function auditStatus(z,p){
-  if(z.left<0)return t('The pair exceeds the budget.','预算买不起两份报告。');
-  if(z.left<p.audit)return t('Audit exceeds the remaining budget.','余额不足以核查。');
-  if(z.auditNet===z.n.stop)return t('Audit or decide now · tied','核查与直接决定并列');
+  if(z.left<0)return t('There isn’t enough money for both reports.','预算不够买两份报告。');
+  if(z.left<p.audit)return t('There isn’t enough left to check the source.','剩下的钱不够核查来源。');
+  if(z.auditNet===z.n.stop)return t('Checking the source and deciding now have the same expected return','先查来源和直接决定，期望收益相同');
   return labAction(z.auditNet>z.n.stop?2:z.n.pick);
 }

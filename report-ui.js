@@ -10,10 +10,8 @@ function labMoney(n){
   });
 }
 function accuracyNote(p){
-  if(p===50)return t('At 50% symmetric accuracy the reports give no information about success.',
-    '正反两类准确率均为 50% 时，报告不会改变成功概率。');
-  if(p<50)return t(`The signals run in reverse. Reading each answer backwards gives ${100-p}% accuracy. A negative report favours success.`,
-    `这是反向信号。把每次报告的判断反过来读，准确率为 ${100-p}%。不看好反而支持成功。`);
+  if(p===50)return t('At 50% accuracy for both outcomes, neither report tells you anything about the chance of success.','如果对成败的判断都只有一半准确，两份报告都帮不上忙，成功率不会变。');
+  if(p<50)return t(`The reports point the other way. Reverse each verdict and the accuracy becomes ${100-p}%. A negative report is good news.`,`这时要反过来看。把报告的判断倒过来，准确率是 ${100-p}%。报告不看好，反倒是好消息。`);
   return '';
 }
 function labView(){
@@ -21,13 +19,12 @@ function labView(){
     <input required type="number" min="0" max="${max}" step="1" inputmode="numeric"
       name="${id}" value="${terms[id]}"></label>`;
   return heading(t('Lab (optional)','实验室（可选）'),
-    t('Change the numbers. Does your conclusion still hold? Open the panel below to edit the assumptions.',
-      '改改数字，看看结论还成立吗？打开下方的计算面板，就能修改参数。'))+`
+    t('Change the numbers and see if you’d still make the same choice.','改改数字，看看你还会不会做同样的选择。'))+`
   ${treeFrame()}
-  <details class="maths tools"><summary>${t('See the calculations · edit and export','看看背后的计算 · 修改假设与保存决策收据')}</summary>
+  <details class="maths tools"><summary>${t('View the maths, edit assumptions or save your decision record','查看计算、修改假设或保存决策记录')}</summary>
   ${line(t('Best average net','最高平均净收益'),'<span id="net"></span>')}
   <div class="grid workbench"><form id="terms" class="box">
-    <label>${t('Your decision · optional, kept on this page','决策名称 · 可选，仅留在本页')}
+    <label>${t('Decision name · optional, stored on this page only','给这次决定起个名字 · 可不填，仅保留在本页')}
     <input id="title" type="text" maxlength="100" placeholder="${t('Should we launch a pilot?','要不要启动试点？')}"></label>
     <div class="inputs">
       ${field('prior',t('Success chance %','先验成功率 %'),100)}
@@ -40,24 +37,21 @@ function labView(){
       ${field('accuracy',t('Accuracy %','准确率 %'),100)}
     </div>
     <button type="button" class="plain" id="cap"></button>
-    <p class="note">${t('Both reports have the same accuracy for success and failure. Enter whole percentages and pounds. Fees come out of the survey budget.',
-     '两份报告的准确率相同，判断成功和失败的准确率也相同。百分数和金额均填整数。调查费受预算限制。')}</p>
-    <div class="dependency"><label for="copy">${t('Prior chance of sharing','同源先验概率')} <output id="share">${terms.copy}%</output></label>
+    <p class="note">${t('Both reports are equally accurate, and each is as good at predicting success as failure. Enter whole percentages and whole pounds. All checks count towards your budget.','两份报告一样准，判断成功和失败的准确率也相同。金额和百分比都填整数。调查费用从预算中扣除。')}</p>
+    <div class="dependency"><label for="copy">${t('Prior chance of a shared source','读报告前的同源概率')} <output id="share">${terms.copy}%</output></label>
     <input id="copy" name="copy" type="range" min="0" max="100" value="${terms.copy}">
     <div class="row"><small>${t('Independent','独立观测')}</small><small>${t('Exact copy','完全重复')}</small></div>
-    <p class="note">${t('An audit reveals only whether a reading was copied. Separate readings are independent given the outcome.',
-      '核查能完全查明是否同源。未共用观测时，给定真实结果，两份报告彼此独立。')}</p></div>
+    <p class="note">${t('The check always establishes whether the teams used the same observation. Otherwise, for a given trial outcome, their readings are independent.','核查一定能查清两队是否共用一次观测。如果没有共用，在给定试验结果的条件下，两次读数相互独立。')}</p></div>
     <div class="actions">${srcButton('custom',t('Play these terms','按此设定试玩'),'primary')}
     <button type="button" class="plain" id="example">${t('Restore £130 case','恢复 £130 案例')}</button></div>
   </form><div>
     <div id="answer" aria-live="polite"></div>
-    <button class="secondary" id="save">${t('Save decision receipt ↓','保存决策收据 ↓')}</button>
-    <p class="note">${t('Uses the assumptions you enter. Risk preferences, delays and uncertain input estimates are outside this model.',
-     '结论取决于你填入的假设。模型未纳入风险偏好、等待成本或输入估计本身的不确定性。')}</p>
+    <button class="secondary" id="save">${t('Save decision record ↓','保存决策记录 ↓')}</button>
+    <p class="note">${t('The result depends on your assumptions. The model leaves out risk preferences, the cost of waiting and uncertainty in your estimates.','结论取决于你填的数值。模型没有考虑你愿意承担多大风险、等待的成本，以及估计本身有多可靠。')}</p>
   </div></div></details>`;
 }
 function labAction(k){
-  if(k===2)return t('Audit source','核查来源');
+  if(k===2)return t('Check the source','核查来源');
   if(typeof k==='number')return t('Buy report ','购买报告 ')+(k?'B':'A');
   return k==='send'?t('Act','行动'):t('Walk away','放弃');
 }
@@ -82,18 +76,17 @@ function labResult({params,root:r,audit,ranges,optimal}){
   const tie=optimal.length>1;
   return `<section class="answerHead"><small>${t('Best first move · before buying','购买前 · 最优第一步')}</small>
     <h2>${labAction(r.pick)}${tie?t(' · tied',' · 并列'):''}</h2>
-    ${line(t('Success if both report positive','两份都看好时的成功率'),agreement)}
+    ${line(t('Chance of success if both reports are positive','两份报告都看好时的成功概率'),agreement)}
     ${line(t('Best expected net','最优期望净收益'),labMoney(r.best/r.mass))}
-    ${line(t('Gain over deciding now','比立即决定多赚的期望值'),labMoney(gain))}</section>
+    ${line(t('Expected gain over deciding now','比现在就决定多出的期望收益'),labMoney(gain))}</section>
     ${warning?`<p class="warning">${warning}</p>`:''}
     <div class="result"><b>${t('When is evidence worth buying?','什么情况下值得花钱调查？')}</b>
-    <p>${ranges?t(`Buying first strictly improves the decision at shared-reading probabilities of ${ranges}.`,
-       `共用观测概率为 ${ranges} 时，先调查的期望净收益严格高于立即决定。`):
-       t('At every setting, deciding now is at least as good.','所有设置下，立即决定的期望净收益都不低于先调查。')}</p>
-    <p>${t('All 101 whole percentages checked. Other inputs held fixed.','已逐一验算 101 个整数百分比，其他输入保持不变。')}</p></div>
+    <p>${ranges?t(`Checking first gives a higher expected net return when the chance of a shared source is ${ranges}.`,`当两份报告同源的概率为 ${ranges} 时，先调查的期望净收益更高。`):
+       t('At every setting tested, deciding now does at least as well as checking first.','在所有测试过的设置下，直接决定的期望净收益都不低于先调查。')}</p>
+    <p>${t('We tested all 101 whole percentages from 0% to 100%, keeping everything else fixed.','其他条件不变，从 0% 到 100%，每隔一个百分点都算了一次。')}</p></div>
     ${auditPanel(audit,params)}
     <div class="comparison"><h3>${t('Compare first moves','比较第一步')}</h3>
-    <p class="note">${t('Expected net with optimal follow-up. Each fee is charged only when incurred.','按后续最优选择计算期望净收益，仅扣实际发生的费用。')}</p>
+    <p class="note">${t('These figures assume the best choice at each later step. Only checks you actually make are charged.','假设之后每一步都选最划算的方案。只扣实际做过的调查费用。')}</p>
     ${line(labAction('send'),labMoney(r.send/r.mass))}${line(labAction('hold'),gbp(0))}
     ${r.choices.map((c,i)=>line(labAction(i),c?labMoney(c.score/r.mass):t('Over budget','超预算'))).join('')}
     ${typeof r.pick==='number'?'<h3>'+t('If you follow this plan','按此方案继续')+'</h3>'+labPath(r):''}</div>`;
@@ -160,13 +153,12 @@ function auditPanel(z,p){
   const {shared,n,value,left,auditNet,branches}=z;
   const status=auditStatus(z,p);
   return `<section class="result"><b>${t('If both reports are already positive','如果已经读到两份好消息')}</b>
-    ${line(t('Chance of sharing now','同源后验概率'),prob2(shared/n.mass))}
-    ${line(t('Audit break-even fee, ignoring cap','不考虑预算的核查盈亏平衡价'),'≈ '+auditPrice(value/n.mass))}
+    ${line(t('Chance of a shared source after two positive reports','两份报告都看好后的同源概率'),prob2(shared/n.mass))}
+    ${line(t('Break-even price for a source check, ignoring the budget','不考虑预算时，核查来源最多值多少钱'),'≈ '+auditPrice(value/n.mass))}
     ${left>=0?line(t('Remaining budget','剩余预算'),gbp(left)):''}
     ${line(t('Next move','下一步'),status)}
     ${[...branches].map(([k,b])=>line(srcLabel(k)+' · '+prob2(b.good/b.mass),labAction(b.pick))).join('')}
-    <p>${t('The fee threshold compares an audit with deciding immediately after two positives. Previous fees are sunk.',
-    '临界价比较两份都看好时核查与立刻决定的收益。此前报告费用已经支出。')}</p></section>`;
+    <p>${t('After two positive reports, this is the fee at which checking the source and deciding now have the same expected return. You’ve already paid for both reports.','两份报告都看好时，按这个价格核查，和直接决定的期望收益相同。两份报告的钱已经花了。')}</p></section>`;
 }
 // A plain-text receipt remains readable independently of screen layout.
 // Use each round's own assumptions, even after editing the calculator.
@@ -187,7 +179,7 @@ function receiptPath(n,indent='  '){
   ]);
 }
 function decisionReceipt({params:p,root:r,ranges,optimal:best,audit:z}){
-  const rows=['ENOUGH.  /  '+t('Decision receipt','决策收据')];
+  const rows=['ENOUGH.  /  '+t('Decision record','决策记录')];
   if(personalTitle.trim())rows.push(personalTitle.trim());
   const heading=label=>rows.push('',label,'─'.repeat(26));
   heading(t('Current plan · before buying','当前试算 · 尚未购买'));
@@ -198,16 +190,16 @@ function decisionReceipt({params:p,root:r,ranges,optimal:best,audit:z}){
   rows.push('',...receiptTerms(p));
   if(accuracyNote(p.accuracy))rows.push(accuracyNote(p.accuracy));
   heading(t('When would the decision change?','什么条件会改变决定？'));
-  rows.push(ranges?t('Buying strictly improves expected net at prior sharing probabilities of ','先调查严格优于立即决定的同源先验区间为 ')+ranges:
-    t('No tested sharing probability makes buying strictly better.','没有一个同源先验值能让调查严格优于立即决定。'),
-    t('Checked in 1% steps with all other inputs fixed.','其他参数不变，按 1% 的步长逐一计算。'));
+  rows.push(ranges?t('Checking first gives a higher expected return at these prior probabilities of a shared source','先调查更划算时，读报告前的同源概率范围为')+ranges:
+    t('Checking first never beats deciding now at the probabilities tested.','在测试过的同源概率中，先调查的期望收益都没有超过直接决定。'),
+    t('All other settings held fixed. Checked in steps of one percentage point.','其他条件不变，每隔一个百分点算一次。'));
   if(z){
     rows.push('',t('If both reports are positive','如果两份报告都看好'),
       t('Chance of sharing · ','同源后验 · ')+prob2(z.shared/z.n.mass),
       t('Break-even audit fee before budget limits ≈ ','未计预算限制的核查临界价 ≈ ')+auditPrice(z.value/z.n.mass),
       (z.left>=0?t('Budget left · ','预算余额 · ')+gbp(z.left)+'   ·   ':'')+auditStatus(z,p));
     for(const [k,b] of z.branches)rows.push('  '+srcLabel(k)+' · '+t('Success ','成功率 ')+prob2(b.good/b.mass)+' → '+labAction(b.pick));
-  }else rows.push(t('Two positive reports are impossible.','两份都看好不可能发生。'));
+  }else rows.push(t('These settings rule out two positive reports.','按当前设置，两份报告不可能同时看好。'));
   if(commitment){
     const desk=afterAgreement(pilot,solve);
     heading(t('Original choice · both reports already paid for','原题选择 · 两份报告已付费且都看好'));
@@ -224,11 +216,11 @@ function decisionReceipt({params:p,root:r,ranges,optimal:best,audit:z}){
     rows.push(...receiptTerms(tr.params),historyText(tr)||t('No purchases','尚未购买'),
       t('Remaining · ','余额 · ')+gbp(tr.n.budget),
       t('Optimal expected net at start · ','开局最优期望净收益 · ')+labMoney(tr.root.best/tr.root.mass),
-      tr.done?t('Realised net · ','实际净收益 · ')+gbp(tripCash(tr)):t('Round ended before a final choice.','结束时尚未作出最终决定。'));
+      tr.done?t('Realised net · ','实际净收益 · ')+gbp(tripCash(tr)):t('The round ended before you made a final decision.','本局结束时，你还没有做最后的决定。'));
   }
   rows.push('',t('Model assumptions','模型假设'),
-    t('Maximise expected net GBP. Both reports have equal symmetric accuracy.','目标是最高期望净收益。两份报告判断成功和失败的准确率均相同。'),
-    t('A shared reading is copied exactly. Separate readings are independent given the outcome.','同源时完全复制观测，异源时给定结果两次观测独立。'),
-    t('An audit identifies the source relationship perfectly.','核查可完全确定是否同源。'));
+    t('The goal is to maximise expected profit after costs. Both reports have the same accuracy for either outcome.','目标是让扣费后的期望收益最高。两份报告一样准，判断成败的准确率也相同。'),
+    t('A shared observation produces identical readings. Otherwise the readings are independent given the trial outcome.','同源时，两份报告的读数完全相同。不同源时，给定试验结果，两次读数相互独立。'),
+    t('The source check always tells you whether the observation was shared.','核查一定能查清两队是否用了同一次观测。'));
   return rows.join('\n')+'\n';
 }

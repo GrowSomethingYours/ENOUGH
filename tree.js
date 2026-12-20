@@ -15,11 +15,7 @@ function trail(root,steps,done,isReport=false){
       `<div class="sibling">${result(k,s)} · ${prob2(c.good/c.mass)} → ${action(c.pick)}</div>`).join('');
     const odds=prob2(node.mass/at.mass);
     const before=prob2(at.good/at.mass), after=prob2(node.good/node.mass);
-    const explanation=before===after?t(
-      `This reading had a ${odds} chance. The success estimate still reads ${after}. The next check may now be worth a different amount.`,
-      `这条读数出现的概率为 ${odds}。显示的成功率仍为 ${after}，但下一次调查的价值可能已经改变。`):t(
-      `This reading had a ${odds} chance. Keeping only matching worlds changes the success estimate from ${before} to ${after}.`,
-      `这条读数出现的概率为 ${odds}。只保留与读数相符的可能世界，成功率从 ${before} 更新为 ${after}。`);
+    const explanation=before===after?t(`The chance of this reading was ${odds}. Your chance of success is still ${after}, but the next check may now be worth more or less.`,`出现这条读数的概率是 ${odds}。成功率仍是 ${after}，但下一次调查值多少钱，可能已经变了。`):t(`The chance of this reading was ${odds}. Once we rule out scenarios that don’t fit, the chance of success changes from ${before} to ${after}.`,`出现这条读数的概率是 ${odds}。排除和读数不符的情况后，成功率从 ${before} 变为 ${after}。`);
     return `<li><details><summary>${label}</summary><p>${explanation}</p>
       ${alternatives?`<small>${t('Other readings · best next move','其他可能读数 · 最优下一步')}</small>${alternatives}`:''}
       </details></li>`;
@@ -27,7 +23,7 @@ function trail(root,steps,done,isReport=false){
   return `<section class="trail" aria-live="polite">
     <small>${t('Your path · chance of success','你的路径 · 成功概率')}</small>
     <ol><li><div><span>${t('Start','起点')}</span><strong>${start}</strong></div></li>${rows}
-    <li class="tip">${done?action(done):t('Your next move…','下一步由你决定…')}</li></ol>
+    <li class="tip">${done?action(done):t('Your move…','下一步，你来选')}</li></ol>
     ${rows?`<p>${done?t('Open a reading to review its branches.','点开读数，复盘不同分支。'):t('Open a reading to see how the odds changed.','点开已知读数，看看概率如何变化。')}</p>`:''}
   </section>`;
 }
@@ -80,15 +76,14 @@ function routeView(result,path){
 }
 function capView({reference,model}){
   const {steps,required,delta}=reference;
-  if(!steps.length)return t('Even at the largest useful budget, deciding immediately is optimal.',
-    '即使预算足够支付全部调查费，立即决定仍为最优。');
+  if(!steps.length)return t('Even with enough money for every check, your best option is to decide now.','即使预算够做完所有调查，现在就决定依然最划算。');
   const chain=steps.map(({k,signal,blocked,left})=>{
     if(blocked)return `<span class="blocked">${labAction(k)} · ${t('short by ','还差 ')}${gbp(model.cost[k]-left)}</span>`;
     return `<span>${k===2?t('Audit · ','核查 · ')+srcLabel(signal):'AB'[k]+' '+signalLabel(k,signal)}</span>`;
   }).join('<i>→</i>');
   return `<div class="ref"><small>${t('Reference path · spend','对照路径 · 需花费')} · ${gbp(required)}</small>
     <div>${chain}</div></div>
-    <details class="tally"><summary>${t('Average cost of the cut','查看平均损失')}</summary><b>${delta?t('On average the budget cut costs ','受预算限制，平均少赚 ')+labMoney(delta):
+    <details class="tally"><summary>${t('Average cost of the cut','查看平均损失')}</summary><b>${delta?t('Average earnings lost to the budget limit','受预算限制，平均少赚')+labMoney(delta):
       t('No change in average earnings','平均收益不变')}</b></details>`;
 }
 function bindTree(changeBudget){

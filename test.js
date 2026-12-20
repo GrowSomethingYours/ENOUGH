@@ -9,10 +9,11 @@ assert.deepEqual(a.choices.map(c=>c.oneGain),[880000,1800000]);
 assert.deepEqual([...a.choices[0].children.values()].map(n=>[n.mass,n.good,n.pick]),
    [[62,56,'send'],[38,14,'hold']]);
 assert.deepEqual(b.choices.map(c=>c.oneGain),[0,0,100000]);
-assert.deepEqual(b.choices.map(c=>c.score),[68000,60000,36000]);
+assert.deepEqual(b.choices.map(c=>c.score),[68000,60000,60000]);
 assert.equal(b.choices[0].children.get('0').pick,'hold');
 assert.equal(b.choices[0].children.get('1').pick,1);
-assert.equal(solve({...rift,budget:11999}).best,0);
+assert.equal(solve({...rift,budget:9999}).best,0);
+assert.equal(solve({...rift,budget:10000}).best,60000);
 assert.equal(solve({...rift,budget:12000}).best,68000);
 assert.equal(solve({...ice,cost:[8800,20000]}).pick,'send');
 assert.equal(solve({...ice,cost:[8799,20000]}).pick,0);
@@ -149,7 +150,7 @@ run("act(1);act('send')");
 assert.match(run('lesson()'),/£15,384/);
 assert.match(run('lesson()'),/£9,016/);
 assert.equal(run('game.n.budget'),2800);
-assert.match(run('verdict()'),/Optimal decisions/);
+assert.match(run('verdict()'),/maximised average profit/);
 assert.match(run('verdict()'),/£22,800/);
 run("start(1);act('hold')");
 assert.match(run('lesson()'),/Expected fees £8,000/);
@@ -301,7 +302,7 @@ assert.deepEqual(buyingRanges(transfer,solve),[
 ]);
 assert.equal(solve(reportModel(transfer)).best,6880000000);
 assert.match(run('accuracyNote(20)'),/80%/);
-assert.match(run('accuracyNote(50)'),/no information/);
+assert.match(run('accuracyNote(50)'),/neither report tells you anything/);
 assert.equal(run('accuracyNote(80)'),'');
 assert.match(run('labResult(analyse({...pilot,prior:0,accuracy:100}))'),/Impossible/);
 
@@ -315,7 +316,7 @@ assert.match(text,/£211\.90/);
 assert.doesNotMatch(text,/[{}]|undefined|NaN/);
 assert.match(run('decisionReceipt(analyse('+JSON.stringify({...tiny,audit:50})+'))'),/£0\.0004/);
 run("expedition=beginTrip(pilot,0.05);takeStep(expedition,0)");
-assert.match(run('decisionReceipt(analyse(pilot))'),/ended before a final choice/);
+assert.match(run('decisionReceipt(analyse(pilot))'),/ended before you made a final decision/);
 assert.doesNotMatch(run('decisionReceipt(analyse(pilot))'),/Realised net/);
 
 console.log('PASS · two missions, limits, invalid inputs, 1,600 policy comparisons, build parity');
@@ -363,15 +364,15 @@ function go(key){
 for(const id of [0,1,2,3]){
   run(`start(0,undefined,${id});drawUI()`);
   const survey=go('bet-send');
-  assert.match(survey,/Choose a survey[\s\S]*Ice bore[\s\S]*skip all surveys[\s\S]*data-go="send"/);
+  assert.match(survey,/Choose a survey[\s\S]*Ice bore[\s\S]*skip the surveys[\s\S]*data-go="send"/);
   assert.match(survey,/90\.32%/);
   assert.match(survey,/36\.84%/);
   assert.match(survey,/100% accurate/);
-  assert.match(survey,/sound pulse through the ice/);
-  assert.match(survey,/inspect the passage directly/);
+  assert.match(survey,/sound wave through the ice/);
+  assert.match(survey,/Drill through the ice/);
   const bought=go('0');
-  assert.match(bought,/Decide using your readings/);
-  assert.doesNotMatch(bought,/skip all surveys/);
+  assert.match(bought,/Decide with what you know/);
+  assert.doesNotMatch(bought,/skip the surveys/);
   assert.doesNotMatch(survey+bought,/Optimal|best move|£14,800|class="sibling"|data-go="inspect"/i);
   assert.equal(run('game.n.budget'),16000);
   go('back');
@@ -387,7 +388,7 @@ for(const id of [0,1,2,3]){
   go('lesson');
   for(const price of [0,12000,12200,12201,15000,20000]){
     const trial=solve({...ice,cost:[4000,price]});
-    assert.equal(run(`!priceHint(${price}).includes('less per trip')`),trial.choices[1].score===trial.best);
+    assert.equal(run(`!priceHint(${price}).includes('costs you')`),trial.choices[1].score===trial.best);
   }
 }
 run("start(1,undefined,2)");
@@ -395,7 +396,7 @@ const firstGate=go('0');
 assert.doesNotMatch(firstGate,/Check the other|Optimal|£17,000|skip B/i);
 assert.match(firstGate,/What would you do next/);
 go('1');go('hold');go('judge');go('riddle');
-assert.match(go('avoid50'),/Correct\. A blocks 50/);
+assert.match(go('avoid50'),/Correct\. A is blocked on 50/);
 go('lesson');go('next');go('src-reset');
 for(const key of ['src-hold','src-send','src-audit']){
   go(key);
@@ -419,8 +420,8 @@ for(let id=0;id<4;id++){
   go('bet-look');
   echoScreens.push(go('0'));
 }
-assert.match(echoScreens[0],/10 in 100/);
-assert.match(echoScreens[1],/37 in 100/);
+assert.match(echoScreens[0],/about 10 times in 100/);
+assert.match(echoScreens[1],/about 37 times in 100/);
 assert.equal(echoScreens[0],echoScreens[2]);
 assert.equal(echoScreens[1],echoScreens[3]);
 console.log('PASS · identical echo screens for different hidden routes');
@@ -450,7 +451,7 @@ for(const [fee,echo,drill] of [[20000,14800,8000],[13200,15384,14800],[12258,157
   const q=run(`quoteRoot(${fee})`);
   assert.equal(q.choices[0].score/q.mass,echo);
   assert.equal(q.choices[1].score/q.mass,drill);
-  assert.equal(run(`priceHint(${fee}).includes('highest whole-pound')`),fee===12258);
+  assert.equal(run(`priceHint(${fee}).includes('most you can pay in whole pounds')`),fee===12258);
 }
 assert.equal(run('game.m.cost[1]'),20000);
 assert.equal(run('cashAt(game.real)'),-20000);
@@ -469,7 +470,7 @@ for(const key of ['0','1','hold','judge','riddle','avoid50','lesson']){
 }
 assert.deepEqual(path,[1,2,3,4,5,6,7,8]);
 for(let i=0;i<5;i++)go('back');
-assert.match(select('#app').innerHTML,/Practice · unscored/);
+assert.match(select('#app').innerHTML,/Practice/);
 for(const order of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]){
   run("stage=2;sourcePage='trip';expedition=beginTrip(pilot,0.05);drawUI()");
   if(order[0]!==0)go('src-other');
@@ -481,13 +482,13 @@ for(const order of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]){
   assert.equal(run('expedition.n.budget'),0);
   go('src-act');
   assert.equal(run('tripCash(expedition)'),870);
-  assert.match(go('back'),/Practice · unscored/);
+  assert.match(go('back'),/Practice/);
 }
 run("sourcePage='trip';expedition=beginTrip(pilot,0.05);drawUI()");
 go('src-decide');go('src-stop');
 assert.equal(run('tripCash(expedition)'),0);
 assert.equal(run('expedition.n.budget'),130);
-console.log('PASS · step counts, separate answer, all six purchase orders, immediate stop and unscored retries');
+console.log('PASS · step counts, separate answer, all six purchase orders, immediate stop and practice retries');
 
 // Explanations must match the price baseline and the path actually taken.
 run("start(0,undefined,0)");
@@ -498,10 +499,10 @@ run("start(1,undefined,0)");
 assert.match(run("priceReason()"),/50%/);
 run("stage=2;sourcePage='trip'");
 for(const [draw,steps,expected] of [
-  [0.05,[0,2,1,'send'],/independent[\s\S]*80%[\s\S]*£200[\s\S]*£50[\s\S]*£39/],
-  [0.25,[0,2,'hold'],/copies A[\s\S]*£200/],
-  [0.47,[0,2,'hold'],/A was negative/],
-  [0.05,[1,'hold'],/A is cheaper/]
+  [0.05,[0,2,1,'send'],/observations were independent[\s\S]*80%[\s\S]*£200[\s\S]*£50[\s\S]*£39/],
+  [0.25,[0,2,'hold'],/same observation[\s\S]*£200/],
+  [0.47,[0,2,'hold'],/A advised against/],
+  [0.05,[1,'hold'],/just as accurate/]
 ]){
   run(`expedition=beginTrip(pilot,${draw});${JSON.stringify(steps)}.forEach(k=>takeStep(expedition,k))`);
   const visible=run("tripResult(expedition)").split('<details')[0];
@@ -509,7 +510,7 @@ for(const [draw,steps,expected] of [
   assert.match(visible,expected);
 }
 run("expedition=beginTrip({...pilot,a:55,b:5},0.05);takeStep(expedition,'hold')");
-assert.doesNotMatch(run('tripResult(expedition)'),/A is cheaper|£39 per trial/);
+assert.doesNotMatch(run('tripResult(expedition)'),/just as accurate|£39 per trial/);
 assert.doesNotMatch(run('ending()'),/id="terms"|id="policy"/);
 console.log('PASS · visible reasons, personalised paths, custom prices and an ending independent of the lab');
 
@@ -521,17 +522,17 @@ for(const survey of [null,0,1]){
     for(const prediction of ['expect-open','expect-block']){
       run('featured(0)');
       const opening=go('bet-look');
-      assert.match(opening,/Selected case/);
+      assert.match(opening,/Featured case/);
       assert.equal(run('game.real'),2);
       if(survey!=null)go(String(survey));
       let impact=go(decision);
       if(survey!==1){
-        assert.doesNotMatch(impact,/£64,000|chose well|best plan|ledger/);
+        assert.doesNotMatch(impact,/£64,000|made the right call|best strategy|ledger/);
         impact=go(prediction);
       }
       assert.equal(run('game.real'),2);
       assert.equal(run('game.done'),decision);
-      assert.equal(impact.includes('You chose well'),survey===0&&decision==='send');
+      assert.equal(impact.includes('You made the right call'),survey===0&&decision==='send');
       assert.doesNotMatch(impact,/class="maths"|ledger|£14,800/);
       const net=run('cashAt(game.real)');
       assert.equal(net,(decision==='send'?-60000:0)-(survey==null?0:ice.cost[survey]));
@@ -543,11 +544,11 @@ for(const survey of [null,0,1]){
 for(const mode of ['one','both']){
   run('featured(1)');
   const beat=go('order-'+mode);
-  if(mode==='both')assert.match(beat,/Gate A was blocked/);
+  if(mode==='both')assert.match(beat,/A is blocked/);
   else assert.doesNotMatch(beat,/You saved/);
-  assert.equal(run('game.n.budget'),mode==='one'?12000:0);
+  assert.equal(run('game.n.budget'),mode==='one'?12000:6000);
   const bill=go(mode==='one'?'hold':'bill');
-  for(const amount of ['£12,000','£8,000','£4,000'])assert.ok(bill.includes(amount));
+  for(const amount of ['£6,000','£8,000','£10,000'])assert.ok(bill.includes(amount));
   assert.equal(run('stepNumber()'),3);
   go('return-gates');
   assert.equal(run('game.scene'),mode==='one'?'outcome':'reading');

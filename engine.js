@@ -67,7 +67,7 @@ function missions() {
     {win:40000,loss:60000,budget:20000,cost:[4000,20000],
      worlds:[world(56,'1','1','1'),world(14,'1','0','1'),
              world(6,'0','1','0'),world(24,'0','0','0')]},
-    {win:100000,loss:150000,budget:16000,cost:[4000,8000,16000],
+    {win:100000,loss:150000,budget:16000,cost:[4000,8000,10000],
      worlds:['00','01','10','11'].map(s=>world(1,s,s[0],s[1],s))}
   ];
 }

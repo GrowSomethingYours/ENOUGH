@@ -4,13 +4,12 @@
 
 ENOUGH is a three-act puzzle about making decisions in the dark. At an ice station, two reports recommend the same trial. You have £50 left. Do you act, walk away, or spend it all to find out if the reports share a source?
 
-**Code Olympics Winter 2026 · Precision**  |  English / 中文  |  [60-second demo](docs/demo.mp4)  |  [Run the tests](#reproduce)
+**Code Olympics Winter 2026 · Precision**  |  English / 中文  |  [Run the tests](#reproduce)
 
 **Selected cases and random play** · The opening cases are fixed before your choices. The odds and grades use the full model. Select **New random round** in Ice or Rift to draw from its weighted population. The fresh Source trial is random too. Back keeps the draw.
 
 **Play offline** · Download [ENOUGH.html](ENOUGH.html) and open the saved file in a browser. Start in Ice for all three acts, or choose **03 / Source** for the question above. No install or account required.
 
-![Two positive reports with unknown origins. The player can act, walk away or pay £50 to audit the source.](docs/source.png)
 
 ## Try it in a minute
 
@@ -85,7 +84,7 @@ Navigation returns to the selected cases. New random round restores default pric
 
 In moments.js the opening routes are selected before input. They illustrate possible outcomes and cannot estimate frequencies. Ice uses the blocked route with an open echo (6 of 100 by weight). The forecast is unscored and omitted when a bore has already settled the question. A comparison with another plan leaves your actual result intact.
 
-Rift uses a blocked A and an open B. Checking A alone saves £12,000 against the joint survey in this case, including the £4,000 premium for a joint purchase. Source illustrates a shared observation through the fictional record ICE-047. Revealing the example is free. The animation respects reduced motion. The independent alternative remains available for comparison.
+Rift uses a blocked A and an open B. Checking A alone saves £6,000 against the £10,000 joint survey in this case; the joint price is a bundle discount against £12,000 bought separately, but still costs more than stopping after A. Source illustrates a shared observation through the fictional record ICE-047. Revealing the example is free. The animation respects reduced motion. The independent alternative remains available for comparison.
 
 </details>
 
@@ -143,3 +142,10 @@ lab.js retains separate possible worlds for shared and independent readings. Eac
 ## AI use
 
 The participant defined the central question about when to stop collecting evidence and proposed combining decision quality, counterfactual worlds and limited budgets. OpenAI Codex designed the fictional scenarios and wrote the solver, interface, illustrations, build, tests and documentation. Codex ran automated checks. The participant requested independent critiques from other AI tools. They flagged gate symbols, sparse choices and limited transfer beyond two scenarios. Codex implemented and tested the revisions, including the two-report calculator. A further AI review suggested asking for a prediction before showing the solution, explaining reverse signals and preserving sub-penny differences. Codex implemented these changes and corrected the review’s numerical explanation by checking the joint probabilities. The participant explored paying to verify the origin of evidence. An AI reviewer proposed the £130 ordering challenge. Codex checked the calculations, extended the model and implemented the audit, replay, readable receipt and tests. The participant proposed keeping the three-act structure while letting players explore evidence as it arrives. Codex implemented the trail, interactive policy view and tests. Codex also prepared the README, a static entry page and a captioned demo from selected browser rounds. Captions were added during editing. After playing V6, the participant identified confusing navigation, missing context for the probabilities and a confusing outcome screen. The participant requested a puzzle with one question at a time and supplied a guided-flow brief developed with an AI reviewer. Codex implemented the guide, reversible steps and puzzles, adapted the tests and rebuilt the captioned demo using fixed draws for reproducibility. The participant flagged uncertainty about when a round was random. Codex labelled the draw and added conditional frequencies for each echo. During the next playtest the participant requested immediate readings, itemised payouts, a same-world choice comparison and a clearer baseline for prices. Codex implemented those changes and checked both languages. Following a further participant playtest summarised with Muse, Codex simplified the price screens, separated the gate explanation, added a trial introduction and guided individual purchases. The participant asked for plain-language reasons alongside the prices and the actual path, followed by a closing reflection before the optional lab. Codex implemented the changes, adapted the tests and refreshed the demo. Following another playtest, the participant and Muse proposed a pause in each act. Codex implemented the selected cases, source animation, choice-specific comparisons and tests. The demo uses selected cases and a reproducible draw for filming the random trial. The mathematical methods (value of information, conditioning and backward induction) are established. This project makes no claim of a new algorithm or measured AI performance. No external project code is included.
+
+
+## Author’s note
+
+知其不可而为之。
+
+Mathematics can tell you whether a risk pays off on average. Only you can decide whether it is worth taking.

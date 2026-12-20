@@ -1,6 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s);
-let zh=navigator.language.startsWith('zh'),stage=0, game;
+// English by default for judging; Chinese via header toggle.
+let zh=false,stage=0, game;
 const t=(en,cn)=>zh?cn:en;
 const gbp=n=> (n<0?'−':'')+'£'+Math.abs(n).toLocaleString('en-GB',{maximumFractionDigits:2});
 const pct=n=>Number((n*100).toFixed(1))+'%';
@@ -44,10 +45,10 @@ function echoAccuracy(){
 function oddsText(){
   if(stage){
     const chance=i=>pct(observation(i,'1').mass/game.root.mass);
-    return t('Independent gates. Chance of opening','两处通道独立。畅通概率')+
+    return t('Independent passages · Chance each is clear','两段互不影响 · 每段畅通的概率')+
       ' · A '+chance(0)+' · B '+chance(1);
   }
-  return t('Open routes by echo reading','不同声波结果下通道畅通的概率')+' · '+
+  return t('Chance the passage is clear for each echo reading','不同回声读数下，通道实际畅通的概率')+' · '+
     ['1','0'].map(v=>{
       const n=observation(0,v);
       return gate(v)+' '+n.good+'/'+n.mass;
@@ -55,9 +56,9 @@ function oddsText(){
 }
 function tests(){
   return stage ? [
-    ['A',t('West bore','西侧探孔'),t('Reveals gate A exactly.','准确揭示 A 的状态。')],
-    ['B',t('East bore','东侧探孔'),t('Reveals gate B exactly.','准确揭示 B 的状态。')],
-    ['AB',t('Full survey','联合勘测'),t('Reveals both gates at once.','一次查清两处通道。')]
+    ['A',t('West bore','西侧探孔'),t('Find out for sure whether A is clear.','查清 A 段通不通。')],
+    ['B',t('East bore','东侧探孔'),t('Find out for sure whether B is clear.','查清 B 段通不通。')],
+    ['AB',t('Full survey','联合勘测'),t('Check both passages at once.','一次查清两段通道。')]
   ]:[
     ['S',t('Echo sounder','声波探测'),echoAccuracy()],
     ['X',t('Ice bore','钻孔确认'),t('100% accurate','准确率 100%')]
@@ -152,7 +153,7 @@ function quoteRoot(fee){
 function priceLab(fee,trial=quoteRoot(fee)){
   const m=game.m;
   const first=bestMoves(trial);
-  return line(t('Full survey price','全查报价'),gbp(fee)+(fee>m.budget?t(' · Over budget',' · 超预算'):''))+
+  return line(t('Price to check everything','一次查清的报价'),gbp(fee)+(fee>m.budget?t(' · Over budget',' · 超预算'):''))+
          line(t('Optimal first move','最优第一步'),first.join(' / '))+
          (fee===m.cost.at(-1)?'':branches(trial))+
          line(t('Best expected net','最优期望净收益'),gbp(trial.best/trial.mass));
@@ -179,10 +180,10 @@ function lesson(){
   const {root:r,m}=game;
   const avg=expectedFees(r,m)/r.mass;
   const clue=observation(0,'1');
-  const threshold=m.win+m.loss ? pct(m.loss/(m.win+m.loss)) : t('All actions pay £0 before fees','两项行动费前均为 £0');
+  const threshold=m.win+m.loss ? pct(m.loss/(m.win+m.loss)) : t('Both options pay £0 before fees','未扣费用时，两种选择的收益都是 £0');
   const pairZero=stage && r.choices[0]?.oneGain===0 && r.choices[1]?.oneGain===0;
-  const heading=stage?(pairZero?t('Two clues worth £0 alone','两条单独价值为零的线索'):
-    t('Which gate should you check first?','先查哪一处，还是直接决定？')):
+  const heading=stage?(pairZero?t('Two clues, each worth £0 on its own','两条单独看都不值钱的线索'):
+    t('Check a passage first, or decide now?','先查哪一段，还是直接决定？')):
     t('How much is certainty worth?','真相最多值多少钱？');
   const note=(stage?t('Success if A is open','若 A 畅通，成功率')+' '+pct(clue.good/clue.mass):
     t('Value of perfect information','完全预知的价值')+' '+gbp(r.cap/r.mass))+
@@ -195,12 +196,12 @@ function lesson(){
   <div class="result"><b>${t('Best opening plan · net','开局最优方案 · 期望净收益')} · ${gbp(r.best/r.mass)}</b><p>${plan}</p>${branches(r)}</div>
 
   <details><summary>${t('Inspect the totals','查看分项计算')}</summary>
-  ${line(t('Best immediate action','立即行动的最优期望值'),gbp(r.stop/r.mass))}
-  ${line(t('Free perfect foresight','免费预知后的期望值'),gbp(r.good*m.win/r.mass))}
+  ${line(t('Best expected return if you decide now','现在就决定，最高期望收益'),gbp(r.stop/r.mass))}
+  ${line(t('Expected return with perfect information at no cost','免费知道答案时的期望收益'),gbp(r.good*m.win/r.mass))}
   ${line(t('Value of perfect information','完美信息的价值'),gbp(r.cap/r.mass))}
-  <p>${t('Gross value of a single clue before its fee','单独一条信息的价值，未扣成本')}</p>
+  <p>${t('Value of each clue on its own, before fees','只查一项能带来的收益 · 未扣费')}</p>
   ${r.choices.map((c,i)=>line(name(i),c?gbp(c.oneGain/r.mass):unavailable)).join('')}
-  <p>${t('Expected net by first purchase, including all fees and optimal follow-up','以不同调查开局，扣除费用并按最优策略继续的期望净收益')}</p>
+  <p>${t('Expected net return for each first step, assuming the best choices thereafter','从不同的第一步出发，后续都选最优方案时的期望净收益')}</p>
   ${r.choices.map((c,i)=>line(name(i),c?gbp(c.score/r.mass):unavailable)).join('')}</details></div>`;
 }
 function sandbox(){
@@ -209,8 +210,7 @@ function sandbox(){
     <input required type="number" min="0" max="10000000" step="1" inputmode="numeric" name="${id}" value="${value}"></label>`;
   return `<details class="tune"><summary>${t('Custom round','自定义一局')} <span>${t('Set your own prices and budget','自定预算和价格')}</span></summary>
     <form id="settings">
-      <p>${t('Keep the same probabilities. Enter whole pounds from 0 to 10,000,000. A new round draws a fresh world.',
-       '保留各项概率，金额可填 0 至 10,000,000 的整数英镑。开始新一轮时重新抽取世界。')}</p>
+      <p>${t('The probabilities stay the same. Enter whole pounds from 0 to 10,000,000. Starting a round draws a new scenario.','各项概率保持不变。金额请填 0 至 10,000,000 之间的整数英镑。开局后会重新随机抽取情境。')}</p>
       <div class="inputs">
         ${field('win',t('Success gain','成功收益'),m.win)}
         ${field('loss',t('Failure cost','失败损失'),m.loss)}

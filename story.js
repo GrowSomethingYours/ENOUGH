@@ -1,3 +1,4 @@
+const EPI_ART=["<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 112\" aria-hidden=\"true\"><rect width=\"180\" height=\"112\" rx=\"10\" fill=\"#10373e\"/><circle cx=\"140\" cy=\"36\" r=\"17\" fill=\"#ffc48a\"/>\n<path fill=\"#42737a\" d=\"M0 54L30 32 47 41 82 12 107 36 120 31 180 55V63H0Z\"/>\n<path fill=\"#d6f2e9\" d=\"M43 46L82 12 107 36 87 25 95 39 79 28 70 34 68 28Z\"/>\n<path fill=\"#80b8b9\" d=\"M0 50L34 45 76 52 107 48 153 41 180 44V61L154 57 95 67 63 62 29 66 0 62Z\"/>\n<path fill=\"#f2f1db\" d=\"M0 50L34 45 76 52 107 48 153 41 180 44 146 46 88 57 30 50Z\"/>\n<path d=\"M24 47V31l14 5-14 4\" stroke=\"#f49755\" fill=\"#f49755\"/>\n<path d=\"M24 52V82H140\" fill=\"none\" stroke=\"#aacbc3\" stroke-dasharray=\"2 4\" stroke-width=\"1.5\"/>\n<rect x=\"14\" y=\"77\" width=\"22\" height=\"10\" rx=\"5\" fill=\"#ffa459\"/><circle cx=\"29\" cy=\"82\" r=\"2.5\" fill=\"#10373e\"/>\n<path d=\"M45 77q4 5 0 10m6-14q8 9 0 18m7-22q11 13 0 26\" stroke=\"#ecb887\" stroke-width=\"2\" fill=\"none\"/>\n<path d=\"M115 64l-6 17 7 12 8-4 3-26\" fill=\"#589197\"/><path d=\"M4 98l26-6 74 10 46-12 26 5\" stroke=\"#417077\" fill=\"none\"/></svg>", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 112\" aria-hidden=\"true\"><rect width=\"180\" height=\"112\" rx=\"10\" fill=\"#10373e\"/><path fill=\"#35646b\" d=\"M0 40l30-12 31 7 22-22 29 21 28-9 40 17v14H0Z\"/><path d=\"M0 43l41-5 42 6 44-8 53 8v8l-45-5-51 7-52-5-32 4Z\" fill=\"#a4d5cf\"/>\n<path d=\"M0 94l52-8 53 11 75-12\" fill=\"none\" stroke=\"#518289\" stroke-width=\"2\"/>\n<path d=\"M16 68H62\" stroke=\"#ffb57c\" stroke-width=\"2.5\" stroke-dasharray=\"4 3\"/><circle cx=\"16\" cy=\"68\" r=\"5\" fill=\"#ffa459\"/>\n<path d=\"M75 68H165\" stroke=\"#64878a\" stroke-width=\"2\" stroke-dasharray=\"3 4\"/>\n<rect x=\"47\" y=\"34\" width=\"29\" height=\"61\" rx=\"4\" fill=\"#1b4246\" stroke=\"#ffa467\" stroke-width=\"2\"/>\n<path d=\"M55 61l13 14m0-14L55 75\" fill=\"none\" stroke=\"#ffa467\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n<rect x=\"116\" y=\"34\" width=\"29\" height=\"61\" rx=\"4\" fill=\"#17383e\" stroke=\"#799b9b\" stroke-width=\"1.6\" stroke-dasharray=\"4 3\"/>\n<g font-family=\"sans-serif\" font-weight=\"bold\" font-size=\"14\" text-anchor=\"middle\"><text x=\"61\" y=\"26\" fill=\"#ffeacb\">A</text><text x=\"130\" y=\"26\" fill=\"#b7d4d1\">B</text><text x=\"130\" y=\"74\" font-size=\"20\" fill=\"#9ab7b4\">?</text></g></svg>", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 180 112\" aria-hidden=\"true\"><rect width=\"180\" height=\"112\" rx=\"10\" fill=\"#10373e\"/><path d=\"M50 65v9Q50 81 58 81H82Q90 81 90 92Q90 81 98 81H122Q130 81 130 74V65M90 92v6\" fill=\"none\" stroke=\"#9be1cc\" stroke-width=\"2.5\"/><circle cx=\"90\" cy=\"98\" r=\"5\" fill=\"#ffab68\"/><g transform=\"translate(27 13)\"><rect width=\"46\" height=\"54\" rx=\"3\" fill=\"#fff1d7\"/><path d=\"M7 10h17\" stroke=\"#1a494c\" stroke-width=\"4\"/><path d=\"M7 19h32M7 25h32M7 31h22\" stroke=\"#86a49f\" stroke-width=\"2\"/><path d=\"M6 43h6l4-4 6 9 5-7 5 2h8\" fill=\"none\" stroke=\"#c24a21\" stroke-width=\"2\"/></g><g transform=\"translate(107 13)\"><rect width=\"46\" height=\"54\" rx=\"3\" fill=\"#d6efe8\"/><path d=\"M7 10h17\" stroke=\"#1a494c\" stroke-width=\"4\"/><path d=\"M7 19h32M7 25h32M7 31h22\" stroke=\"#86a49f\" stroke-width=\"2\"/><path d=\"M6 43h6l4-4 6 9 5-7 5 2h8\" fill=\"none\" stroke=\"#c24a21\" stroke-width=\"2\"/></g></svg>"];
 'use strict';
 // A scene describes one question. No recommendations are built until the
 // player has made a final decision. Undo snapshots share immutable solver nodes.
@@ -9,22 +10,20 @@ const gain=x=>(x>0?'+':'')+gbp(x);
 const big=x=>`<div class="figure">${x}</div>`;
 function oddsBar(){
   const {n,m,done}=game;
-  const stats=[[done?t('When you chose','决定时成功率'):t('Success chance','当前成功率'),prob2(n.good/n.mass),''],
+  const stats=[[done?t('Chance of success when you decided','做决定时的成功概率'):t('Success chance','当前成功率'),prob2(n.good/n.mass),''],
     [t('Success','成功'),gain(m.win),'win'],[t('Failure','失败'),gbp(-m.loss),'loss']];
   return `<div class="bar">${stats.map(([l,v,c])=>`<div><small>${l}</small><b class="${c}">${v}</b></div>`).join('')}</div>`;
 }
 function intent(){
   const prior=prob2(game.root.good/game.root.mass);
-  return scene(t('What’s your first instinct?','你的第一反应是什么？'),
-    t(`There’s a ${prior} chance the passage is open. A blockage would destroy the probe.`,
-      `冰下通道有 ${prior} 的概率畅通。如果堵了，探测器就会损毁。`),
-    `<small>${t('First instinct · unscored','第一直觉 · 不计分')}</small>
+  return scene(t('What’s your first instinct?','凭直觉，你会怎么选？'),
+    t(`There’s a ${prior} chance the passage is clear. If it’s blocked, you’ll lose the probe.`,`通道畅通的概率是 ${prior}。如果堵住了，探测器就损毁了。`),
+    `<small>${t('First instinct','第一直觉')}</small>
 
-    <p>${t('Aim for the highest average profit over many trips. Staying pays £0. Every choice below takes you to the surveys before you commit.',
-      '想象你要反复执行任务，目标是平均每次赚得最多。留守得 £0。选哪一项都能先看勘测方案，之后再正式决定。')}</p>
-    ${button('bet-send',t('I’d send it','我倾向出发'),'choice')}
-    ${button('bet-hold',t('I’d stay','我倾向留守'),'choice')}
-    ${button('bet-look',t('Show me the surveys first','我想先看勘测方案'),'choice')}`);
+    <p>${t('Aim for the highest average profit after costs.','目标是扣除费用后，平均每次赚得最多。')}</p>
+    ${button('bet-send',t('I’d send the probe','我倾向于派出探测器'),'choice')}
+    ${button('bet-hold',t('I’d stay at base','我倾向于留在基地'),'choice')}
+    ${button('bet-look',t('Show me the survey options first','先看看能怎么查'),'choice')}`);
 }
 // Forecast both possible readings from the current information set. Neither
 // the hidden draw nor any branch's optimal decision is used by this view.
@@ -42,10 +41,8 @@ function surveyButtons(){
   const {m,n,log}=game;
   return tests().map(([symbol,label,help],i)=>{
     const used=log.find(e=>e.i===i);
-    const method=i===0?t('Send a sound pulse through the ice. Similar echoes can make a blockage sound like an open route, or vice versa.',
-      '从冰面发出声波，听回声判断通道是否畅通。两种情况的回声有时很像，可能听错。'):
-      t('Drill through the ice to inspect the passage directly. In this game the result is certain.',
-      '钻穿冰层，直接查看通道。游戏中，钻孔一定能看清。');
+    const method=i===0?t('Send a sound wave through the ice and listen for the echo. A blocked passage can sound clear, and vice versa.','向冰下发出声波，听回声判断通道是否畅通。通道堵住和畅通时，回声听起来有时很像，可能误判。'):
+      t('Drill through the ice to see the passage directly. Here, drilling always gives a definite answer.','钻穿冰层，直接查看通道。在这里，钻孔一定能查清楚。');
     const desc=used?reading(i,used.signal):stage?help:
       method+'<br>'+(i===0?t(`${pct(observation(0,'1').good/game.root.good)} accurate`,`准确率 ${pct(observation(0,'1').good/game.root.good)}`):help)+'<br>'+forecasts(i);
     return `<button class="test ${used?'used':''}" data-go="${i}" ${n.choices[i]?'':'disabled'}>
@@ -60,10 +57,8 @@ function echoRisk(n,signal){
   const misses=saysOpen?n.mass-n.good:n.good;
   const count=Math.round(100*misses/n.mass);
   return saysOpen
-    ?t(`About ${count} in 100 “open” echoes hide a blocked route.`,
-       `每 100 次声波报「畅通」，约有 ${count} 次通道其实是堵的。`)
-    :t(`About ${count} in 100 “blocked” echoes hide an open route.`,
-       `每 100 次声波报「封堵」，约有 ${count} 次通道其实是通的。`);
+    ?t(`When the echo says “clear”, the passage is actually blocked about ${count} times in 100.`,`声波报「畅通」时，100 次里约有 ${count} 次其实是堵的。`)
+    :t(`When the echo says “blocked”, the passage is actually clear about ${count} times in 100.`,`声波报「封堵」时，100 次里约有 ${count} 次其实是通的。`);
 }
 function investigate(){
   const {n,log,intent:first}=game;
@@ -72,28 +67,25 @@ function investigate(){
   const preset=first&&first!=='look'?t('First instinct · ','第一直觉 · ')+name(first):'';
   const title=latest?t('What would you do next?','你下一步怎么做？'):
     stage?t('How will you approach the rift?','面对这道裂谷，你打算怎么做？'):
-    t('Would you pay for a clearer picture?','你愿意花钱再确认一下吗？');
+    t('Would you pay to find out more?','你愿意先花钱探探路吗？');
   const sub=latest?last+'　·　'+t('Chance of passage','通行概率')+' '+prob2(latest.n.good/latest.n.mass)+' → '+prob2(n.good/n.mass):
-    stage?t('Both gates must open. Each has an independent 50% chance. Every survey gives an exact answer.',
-      '两道门都开才能通过。每道门各有 50% 的概率畅通，彼此独立。探孔会给出确定答案。'):
-    t('A survey tells you more about the passage. It cannot open it. You can also decide without buying one.',
-      '勘测能帮你判断通道是否畅通，无法疏通它。你也可以不买，直接决定。');
-  const decision=latest?t('Decide using your readings','根据已有读数做决定'):
-    t('Or skip all surveys and decide now','或者，不做任何勘测，直接决定');
+    stage?t('Both passages must be clear. Each has a 50% chance, independent of the other. The survey results are exact.','两段都通才能过去。每段畅通的概率都是 50%，互不影响，勘测结果完全可靠。'):
+    t('A survey can tell you whether the passage is blocked. It can’t clear it. You can also decide now.','勘测能查出通道堵没堵，却不能把它疏通。你也可以不查，直接做决定。');
+  const decision=latest?t('Decide with what you know','就凭现在的线索做决定'):
+    t('Or skip the surveys and decide now','也可以不做勘测，直接决定');
   const actions=`<div class="decision-label" id="decision-label">${decision}</div>
     <div class="duo" role="group" aria-labelledby="decision-label">${button('send',name('send'),'secondary')}${button('hold',name('hold'),'secondary')}</div>`;
   const more=surveyButtons();
   const noisy=latest&&!stage&&latest.i===0&&n.good>0&&n.good<n.mass;
-  const note=t('You pay for surveys even if you stay.','即使留守，已花的勘测费也不退。');
+  const note=t('You pay for any surveys you’ve ordered, even if you stay.','就算留在基地，花掉的勘测费也不会退。');
   return scene(title,sub,
-    `${latest?`<div class="reading"><small>${t('Just received','刚收到的读数')} · ${gbp(game.m.cost[latest.i])}</small>
-      <strong>${last}</strong>${noisy?`<span class="signal-risk">${echoRisk(n,latest.signal)}</span>`:t('This reading is exact.','这项读数完全可靠。')}</div>`:''}
+    `${latest?`<div class="reading"><small>${t('Latest reading','最新结果')} · ${gbp(game.m.cost[latest.i])}</small>
+      <strong>${last}</strong>${noisy?`<span class="signal-risk">${echoRisk(n,latest.signal)}</span>`:t('This reading is exact.','这个结果是确定的。')}</div>`:''}
     ${preset&&!latest?`<small>${preset}</small>`:''}
-    <div class="money"><b>${t('Survey budget left','剩余勘测费')}</b><b>${gbp(n.budget)}</b></div>
-    ${!latest&&n.choices.some(Boolean)?`<strong class="survey-label">${t('Choose a survey to get a reading first','想先看读数？点选一项勘测')}</strong>`:''}
-    ${!stage&&!latest?`<p>${t('After each possible reading, the arrow shows the chance the route really is open.',
-      '箭头后是收到对应读数后，通道真正畅通的概率。')}</p>`:''}
-    ${latest&&!n.choices.some(Boolean)?actions+extra(t('Review survey costs','查看已买与超预算的勘测'),more):more+actions}
+    <div class="money"><b>${t('Survey budget left','剩余勘测预算')}</b><b>${gbp(n.budget)}</b></div>
+    ${!latest&&n.choices.some(Boolean)?`<strong class="survey-label">${t('Choose a survey','选一种勘测方式')}</strong>`:''}
+    ${!stage&&!latest?`<p>${t('The number after each arrow is the chance the passage is clear if you get that reading.','箭头后是收到这个结果时，通道真的畅通的概率。')}</p>`:''}
+    ${latest&&!n.choices.some(Boolean)?actions+extra(t('Review past surveys and prices','查看已做的勘测和其他报价'),more):more+actions}
     <p class="note">${note}</p>`);
 }
 function otherWorld(){
@@ -123,9 +115,8 @@ function alternatives(){
     `<td colspan="2">${t('Over budget','超预算')}</td>`:
     ['send','hold'].map(a=>`<td>${gain(payoff(m,shown,a,fee))}</td>`).join('')}</tr>`;
   return `<section class="compare">
-    <strong>${t('Same route, different choice?','通道状况不变，换个选法呢？')}</strong>
-    <p class="note">${t('Rewind to the start. Try one survey or none. These are possible payouts after fees for this route alone.',
-      '回到开局，只买一项勘测或都不买。下面是这条路线扣费后的结果，换条路线就可能不同。')}</p>
+    <strong>${t('Same route. What if you’d chosen differently?','同一条路，换个选法会怎样？')}</strong>
+    <p class="note">${t('Here’s what you’d have earned on this route after paying for one survey or none at all.','下面只算这一局：开局只做一项勘测，或完全不查，扣费后分别剩多少。')}</p>
     <table><thead><tr><th>${t('Reading','读数')}</th><th>${t('Send','出发')}</th><th>${t('Stay','留守')}</th></tr></thead>
     <tbody>${row(t('No survey','不勘测'),0)}
     ${m.cost.map((fee,i)=>row((i?t('Drill','钻孔'):t('Echo','声波'))+' · '+gate(m.worlds[shown].signals[i])+'<br>'+gbp(fee),fee)).join('')}
@@ -139,27 +130,27 @@ function firstMiss(){
   return history.find(([at,a])=>at.best!==score(a,at));
 }
 function grade(){
-  return firstMiss()?t('A better move was available','有一步可以做得更好'):t('Optimal decisions','每一步都选得划算');
+  return firstMiss()?t('Another choice had a higher expected return','当时有一步，换个选法更划算'):t('Your choices maximised average profit','按当时的线索，每一步都划算');
 }
 function verdict(){
   const {m,n,real,done}=game;
   const paid=m.budget-n.budget;
   const miss=firstMiss();
   const net=score(done,n)/n.mass-paid;
-  return `<h3>${grade()}</h3>${line(t('This draw','本轮实际净收益'),gbp(cashAt(real)))}
-    ${line(t('Average for your final choice, after fees','按最终选择，扣费后平均收益'),gbp(net))}
-    ${miss?line(t('First missed move','第一次可以改善的选择'),name(miss[1])+' → '+name(miss[0].pick)):''}`;
+  return `<h3>${grade()}</h3>${line(t('This trip’s result','本轮实际净收益'),gbp(cashAt(real)))}
+    ${line(t('Expected net return when you decided','按当时的选择，预计扣费后平均收益'),gbp(net))}
+    ${miss?line(t('First decision to revisit','先回看这一步'),name(miss[1])+' → '+name(miss[0].pick)):''}`;
 }
 function outcome(){
   const {m,real,done}=game;
   const open=m.worlds[real].safe;
   const label=done==='hold'?t('You stayed at base.','你留在了基地。'):
-    open?t('The probe made it through.','探测器成功通过了！'):t('The probe hit a blockage.','探测器被困在冰下。');
-  return scene(stage?t('What happened on this trip?','这次探险结果怎样？'):t('Would you choose the same way again?','再来一次，还会这样选吗？'),label,
+    open?t('The probe made it through.','探测器成功通过了！'):t('The probe was lost to a blockage.','探测器撞上封堵，损毁了。');
+  return scene(stage?t('What happened on this trip?','这次探险结果怎样？'):t('Would you make the same choice again?','再来一次，你还会这样选吗？'),label,
     `<small>${t('This trip · after fees','这一次 · 已扣除勘测费')}</small>${receiptFor(real)}
     <p>${open?t('The route was open.','通道实际畅通。'):t('The route was blocked.','通道实际封堵。')}</p>
-    ${stage?button('judge',t('Was my choice sound? →','看看当时这样选划不划算 →')):
-      `<p class="puzzle">${t('Judge your whole plan using only the clues you had.','只看当时的线索，想想你整轮的选择。')}</p>
+    ${stage?button('judge',t('Was it worth it? →','当时这么选，划算吗？ →')):
+      `<p class="puzzle">${t('Think back to what you knew at each step, before you saw the outcome.','先把结果放在一边，回想一下每一步你当时知道什么。')}</p>
       ${button('predict-yes',t('Keep my plan','保留原来的选法'),'choice')}
       ${button('predict-no',t('I could do better','我觉得可以改进'),'choice')}
       ${button('judge',t('Show the reasoning','直接看判断依据'),'plain')}`}`);
@@ -173,35 +164,30 @@ function judgement(){
   const miss=firstMiss();
   const [at,a]=miss||[game.n,game.done];
   const gap=(at.best-score(a,at))/at.mass;
-  const copy=miss?t(`At the first missed opportunity, choosing “${name(at.pick)}” instead of “${name(a)}” would earn ${gbp(gap)} more on average with the same information.`,
-    `第一次可以改进的地方是把「${name(a)}」换成「${name(at.pick)}」。在当时的信息下，平均每次能多赚 ${gbp(gap)}。`):
-    t('Each choice gave you the highest average return possible with the clues you had.',
-      '每一步只看当时已知的线索。即使重复很多次，也没有别的选法能让你平均赚得更多。');
-  const check=game.prediction==null?'':game.prediction===!miss?t('You called it. ','猜对了。'):t('A surprise. ','再想一想。');
-  return scene(t('Was it a good decision?','当时这样选，划算吗？'),
-    t('Imagine facing the same clues many times. Judge the choice before seeing how the trip ends.',
-      '想象你反复遇到同样的线索。先遮住结局，只看当时知道的事。'),
+  const copy=miss?t(`Here’s the first choice worth revisiting. Choosing “${name(at.pick)}” instead of “${name(a)}” would have earned you ${gbp(gap)} more on average.`,`先看这一步：当时你选了「${name(a)}」。如果换成「${name(at.pick)}」，平均能多赚 ${gbp(gap)}。`):
+    t('You made the most of the evidence at every step. No other plan would have earned more on average.','按每一步当时掌握的线索，你已经选了平均收益最高的方案。即使重复很多次，也没有别的选法平均赚得更多。');
+  const check=game.prediction==null?'':game.prediction===!miss?t('You called it. ','猜对了。'):t('Not quite. ','猜错了。');
+  return scene(t('Did your decision make sense at the time?','回到当时，这样选划算吗？'),
+    t('Set the outcome aside. What did you know when you made the call?','先不看输赢——做决定的那一刻，你知道些什么？'),
     `<small>${name(game.done)} · ${gain(cashAt(game.real))}</small><h2>${grade()}</h2><p>${check}${copy}</p>
-    ${button(stage?'riddle':'mirror',stage?t('Solve the gate puzzle →','解开两道门的谜题 →'):
-      otherWorld()==null?t('Check what the reading settled →','看看证据能确定什么 →'):oppositeQuestion()+' →')}`);
+    ${button(stage?'riddle':'mirror',stage?t('Solve the passage puzzle →','解开两段通道的谜题 →'):
+      otherWorld()==null?t('What did the drill reveal? →','看看钻孔查到了什么 →'):oppositeQuestion()+' →')}`);
 }
 function mirror(){
   const {real,shown,done}=game;
   const fixed=otherWorld()==null;
   const here=shown===real;
-  const sub=fixed?t('Drilling confirmed the route. You can still compare different choices below.',
-      '钻孔已经查明了通道状况。你还可以在下表中试试其他选择。'):
-    t('Keep your decision and any readings. Compare an open passage with a blocked one without drawing again.',
-      '保留你的选择和已有读数，对比通道畅通和封堵时的结局。这里不会重新抽样。');
+  const sub=fixed?t('Drilling gave you a definite answer. You can still compare the alternatives below.','钻孔已经查清了路况，下表列出了换个选法会怎样。'):
+    t('Keep your choices and readings fixed. See how the same decision plays out on a clear route and a blocked one.','保持你的选择和读数不变，对比通道畅通和堵住时，同一个决定结果有何不同。');
   return scene(fixed?t('What did the bore confirm?','钻孔证实了什么？'):
     here?t('What happened on your trip?','你这次探险的结果如何？'):oppositeQuestion(),sub,
     `<small>${here?t('Your original result','原来的结局'):t('What if','假设的结局')}</small>
     ${receiptFor(shown)}<h2>${grade()}</h2>
-    <p>${done==='hold'?t('You stayed, so the route cannot change your payout.','你选择留守，通道开不开都不影响这笔收入。'):
-      t('The outcome can change. Your score stays the same because you had the same clues.','即使结局改变，评分也不变。因为你当时看到的线索完全一样。')}</p>
+    <p>${done==='hold'?t('You stayed at base, so your balance is the same either way.','你没派出探测器，所以通道堵不堵，都不影响这笔账。'):
+      t('The outcome changed. Your decision was judged on the same evidence either way.','结果变了，但判断不变——做决定时，你手里的线索完全一样。')}</p>
     ${here?'':line(t('Your original result','你原来的净收益'),gain(cashAt(real)))}
 
-    ${button('same',t('Try a different choice · practice','换个选法 · 练习不计分'),'plain')}
+    ${button('same',t('Try a different choice · practice','换个选法 · 练习'),'plain')}
     ${fixed?'':button('flip',here?oppositeQuestion():t('Return to my original result','回到我原来的结局'),'secondary')}
 `);
 }
@@ -211,29 +197,25 @@ function mirror(){
 // Compare first moves with optimal follow-up, always from the opening budget.
 function priceHint(fee,trial=quoteRoot(fee)){
   const full=trial.choices.at(-1);
-  if(!full)return t('Over budget. Lower the quote to try again.','超出开局预算。把报价往左调低一点。');
+  if(!full)return t('Over budget. Lower the quote to try again.','超出开局预算了，把报价往左调低一点。');
   const other=Math.max(trial.stop,...trial.choices.slice(0,-1).map(c=>c?.score??-Infinity));
   const delta=full.score-other;
   const gap=gbp(Math.abs(delta)/trial.mass);
   const plan=stage?t('checking both together','一次查完'):t('drilling first','先钻孔');
-  if(delta<0)return t(`At this price, ${plan} earns ${gap} less per trip. Try a lower price.`,
-    `这个价${plan}，平均每次少赚 ${gap}。往左拖，试试更低的价格。`);
+  if(delta<0)return t(`At this price, ${plan} costs you ${gap} in average profit. Drag left to try a lower price.`,`按这个报价，${plan}平均会少赚 ${gap}。往左拖，试试降价。`);
   const next=fee<game.m.budget?quoteRoot(fee+1):null;
   const higher=next&&next.choices.at(-1).score===next.best;
-  return higher?t(`At this price, ${plan} pays. Slide right to see how high you can go.`,
-    `这个价${plan}划算。往右拖，看看贵到多少就不划算了。`):
-    t('You found the highest whole-pound price that still works within budget.','找到了，这是预算内仍划算的最高整镑报价。');
+  return higher?t(`At this price, ${plan} is a good deal. Drag right to see when that changes.`,`按这个报价，${plan}划算。往右拖，看看涨到多少你会改主意。`):
+    t('That’s the most you can pay in whole pounds and still come out ahead or break even against the alternative.','找到了！再贵一英镑，就超出预算或不如别的方案划算了。');
 }
 function priceReason(){
   const n=game.root;
   if(stage){
     const blocked=prob2(1-observation(0,'1').mass/n.mass);
-    return t(`If you check A first and it is blocked (${blocked} of trips), you can skip B. A joint survey charges for both every time, so its price has to be low enough to beat that saving.`,
-      `先查 A，遇到封堵（约 ${blocked} 的情况）就能省下查 B 的钱。联合勘测每次都要付两道门的钱，报价得足够低才划算。`);
+    return t(`When A is blocked (${blocked} of trips), checking A first saves you the cost of B. A package deal has to be cheap enough to beat that saving.`,`A 堵住的概率是 ${blocked}；先查 A，这时就能省下查 B 的钱。打包价得足够低，才能抵得过这笔节省。`);
   }
   const value=gbp(n.cap/n.mass);
-  return t(`Drilling tells you the answer in advance. Compared with no survey, that’s worth at most ${value} on average. Above that price, walk away. A cheaper echo can push the price worth paying even lower.`,
-    `钻孔能让你提前知道答案。跟不查相比，这个答案平均最多值 ${value}。报价比这贵，就不值得了。还有更便宜的声波可选，钻孔可能得再降价才轮得到它。`);
+  return t(`Knowing in advance whether the passage is clear lets you skip the losing trips. That’s worth at most ${value} a trip on average — so above that price, drilling isn’t worth it, especially with the cheaper echo available.`,`提前知道通道通不通，就能避开会亏的那几次。平均下来，这最多值 ${value}——钻孔报价超过这个数就不值得，何况还有更便宜的声波可选。`);
 }
 function comparison(n){
   const rows=[[name('send'),n.send],[name('hold'),0],
@@ -269,23 +251,20 @@ function bindQuote(){
 
 function gateRiddle(){
   const p=prob2(observation(0,'1').mass/game.root.mass);
-  return scene(t('How often can you skip B?','多少次可以省下查 B 的钱？'),
-    t(`Imagine 100 trips. Check A first every time. It opens ${p} of the time. Both gates must open.`,
-    `假设有 100 次探险，每次都先查 A。它有 ${p} 的概率畅通。必须两道门都开才能通过。`),
-    `<h2>${t('A plan for 100 trips','计划 100 次探险')}</h2>
-    <p>${t('You want to know whether the whole route is open. On how many trips would A alone settle that question, on average?',
-    '你要判断整条路能不能走通。平均有多少次，只看 A 的读数就能确定答案？')}</p>
+  return scene(t('How often could you skip B?','有多少次可以省下查 B 的钱？'),
+    t(`Imagine 100 trips, and on every one you check A first. A is clear ${p} of the time — and remember, both passages must be clear to get through.`,`假设探险 100 次，每次都先查 A。A 畅通的概率是 ${p}——别忘了，两段都通才能过去。`),
+    `<h2>${t('100 trips','100 次探险')}</h2>
+    <p>${t('You check A on every trip. On how many of the 100 could you then stop — no need to check B at all?','每次都要查 A。其中有多少次，查完 A 就能停下，根本不用查 B？')}</p>
     ${[0,50,100].map(v=>button('avoid'+v,v+t(' checks',' 次'),'choice')).join('')}
     ${button('explain',t('Show why','直接看原因'),'plain')}`);
 }
 function gateAnswer(){
   const saved=100*(game.root.mass-observation(0,'1').mass)/game.root.mass;
-  const label=game.saving==null?'':game.saving===saved?t('Correct. ','猜对了。'):t('Look at the blocked trips. ','看 A 封堵的那些情况。');
-  return `<p class="solve">${label}${t(`A blocks ${saved} trips out of 100 on average. Checking B on those trips cannot change the outcome.`,
-    `平均每 100 次中有 ${saved} 次 A 封堵。这些时候，再查 B 也改变不了结果。`)}</p>`;
+  const label=game.saving==null?'':game.saving===saved?t('Correct. ','猜对了。'):t('Not quite. Think about the trips where A is blocked. ','不对。想想 A 堵住的时候。');
+  return `<p class="solve">${label}${t(`A is blocked on ${saved} trips out of 100, on average. On those trips, checking A alone settles it — whatever B holds, the probe can’t get through.`,`平均 100 次里有 ${saved} 次 A 是堵的。那些时候，只查 A 就够了——无论 B 通不通，探测器都过不去。`)}</p>`;
 }
 function gateDebrief(){
-  return scene(t('When is one reading enough?','什么时候只查一道门就够了？'),'',
+  return scene(t('When is one reading enough?','什么时候只查一段通道就够了？'),'',
     `<section class="box single">${gateAnswer()}
 
     ${button('lesson',t('Try a joint survey price →','试试联合勘测的报价 →'))}</section>`);
@@ -293,23 +272,23 @@ function gateDebrief(){
 function pricing(){
   const {m,quote}=game;
   const label=stage?t('Joint survey','联合勘测'):t('Ice bore','钻孔');
-  const task=stage?t('Slide the price. When would you check both gates at once?','拖动滑杆，联合勘测降到多少钱你会改主意？'):
-    t('Slide the price. When would you drill first?','拖动滑杆，钻孔降到多少钱你会改主意？');
-  return scene(task,t('Optional challenge. You can go straight to the next act.','可选挑战。想跳过，直接进入下一幕就好。'),`<section class="box single offer">
+  const task=stage?t('How low would the package price have to go for you to check both at once?','拖动滑杆试试：打包价降到多少，你会一次查完？'):
+    t('How cheap would drilling have to be for you to try it first?','拖动滑杆试试：钻孔降到多少钱，你会先选它？');
+  return scene(task,t('Optional challenge · You can go straight to the next act.','这一步可以跳过，直接进入下一幕。'),`<section class="box single offer">
     <label for="fee">${label} · ${t('Opening budget','开局预算')} ${gbp(m.budget)}</label>
     ${big(`<output id="quote">${gbp(quote)}</output>`)}
     <input type="range" min="0" max="${Math.max(1,m.budget,m.cost.at(-1))}" step="1" value="${quote}" id="fee">
     <p id="hint" aria-live="polite">${priceHint(quote)}</p>
     <p class="why">${priceReason()}</p>
+    <p class="why">${stage?t('Next: two reports both say go. Are they really two?','下一幕：两份报告都说可以。它们真的是两份吗？'):t('Next: a rift with two passages. Both must be clear. Which do you check first?','下一幕：裂谷里有两段通道，都通才能过。先查哪一段？')}</p>
     ${button('next',stage?t('Start Act 3 →','进入第三幕 · 来源 →'):t('Enter the rift →','进入第二幕 · 裂谷 →'))}
-    ${button('practice',t('Try this price on the original route · practice','按新报价重玩原路线 · 练习不计分'),'plain')}
+    ${button('practice',t('Try this price on the original route · practice','按新报价重玩原路线 · 练习'),'plain')}
   </section>`);
 }
 function priceDetails(){
   const trial=quoteRoot(game.quote);
   return `<div class="fineTune">${[-1000,-1,1,1000].map(d=>`<button data-quote="${d}">${gain(d)}</button>`).join('')}</div>
-    <p>${t('Use the full starting budget. Each row shows average net profit for a first move with the best follow-up. The original round stays unchanged.',
-      '试价使用完整开局预算，不改原局。下表比较每种开局选择的平均净收益，假设后续每一步都选最划算的做法。')}</p>
+    <p>${t('Try a new quote with your full starting budget. Your original result stays put. The table compares average net returns assuming you make the best choice at each later step.','用开局的全部预算试价，原来的结果不变。下表比较不同开局方式的平均净收益，假设之后每一步都选最划算的方案。')}</p>
     <div id="compare">${comparison(trial)}</div><div id="estimate">${priceLab(game.quote,trial)}</div>`;
 }
 
@@ -317,21 +296,19 @@ function drawNotice(){
   if(game.log.length||game.done)return '';
   if(game.featured&&!game.returned)return caseNote();
   const label=game.practice||game.returned?t('Same round','沿用原局'):t('Random start','随机开局');
-  const text=game.returned?t('You have seen this result. Practise here or start a fresh round.','你已看过结局。可在这里练习，或随机开新局。'):game.replay?t('Same route, readings and prices. Try a different choice.','这条路线、读数和报价都不变。试试另一种选择。'):game.practice?t('Only the price changed. The route and readings are the same.',
+  const text=game.returned?t('You have seen this result. Practise here or start a fresh round.','你已看过结局，可以在这里练习，或随机开新局。'):game.replay?t('Same route, readings and prices. Try a different choice.','这条路线、读数和报价都不变。试试另一种选择。'):game.practice?t('Only the price changed. The route and readings are the same.',
       '只改报价，通道和读数都和上次相同。'):
-    t('The route and readings are already drawn. Going back keeps them. A new round can be different.',
-      '通道和读数已随机抽好。退回上一步不会变，重新开局可能不同。');
+    t('A fresh round starts over with a new route.','本局的路线和读数已经随机选定。退回上一步不会变，开新局才会换一条路线。');
   return `<div class="draw-note"><b>${label}</b><span>${text}</span></div>`;
 }
 function iceView(){
   const special={forecast:predictPassage,impact:iceImpact,account:iceAccount,
-    order:chooseOrder,gateImpact,gateBill}[game.scene];
+    opening,riftOpening,order:chooseOrder,gateImpact,gateBill}[game.scene];
   if(special)return special();
   const screens={intent,survey:investigate,reading:investigate,outcome,judge:judgement,mirror,riddle:gateRiddle,explain:gateDebrief,lesson:pricing};
   const view=screens[game.scene]();
   const info=`<p>${oddsText()}</p>${stage?'':line(t('Echo accuracy','声波准确率'),echoAccuracy())}
-    <p>${t('The goal is the highest average return after fees across many trips. A survey is paid for even if you stay.',
-           '目标是让多次探险扣除勘测费后的平均收益最高。即便留守，也要支付已买的勘测费。')}</p>`;
+    <p>${t('Aim for the highest average profit after survey costs. You still pay for surveys if you stay at base.','目标是让扣除勘测费后的平均收益最高。即使留守，也要支付已经花掉的勘测费。')}</p>`;
   const review=game.done?verdict()+lesson()+(game.log.length?missionTrail():''):'';
   if(game.scene==='lesson'||game.scene==='explain'){
     const details=game.scene==='lesson'?priceDetails():'';
@@ -343,7 +320,7 @@ function iceView(){
   const visual=`<div class="frame">${sectionArt()}${oddsBar()}</div>`;
   return heading(view.title,view.sub)+drawNotice()+`<div class="grid mission">${visual}
     <section class="box">${view.body}</section>${game.scene==='mirror'?
-    button('lesson',t('What if drilling were cheaper? →','如果钻孔能便宜一点呢？ →'),'primary quoteNext'):game.log.length&&!game.done?missionTrail():''}</div>`+maths((game.scene==='mirror'?alternatives():'')+info+review)+sandbox();
+    button('lesson',t('What if drilling were cheaper? →','如果钻孔能便宜一点呢？ →'),'primary quoteNext'):game.log.length&&!game.done?missionTrail():''}</div>`+(game.scene==='mirror'?maths(alternatives()+info+review):'')+(game.done?sandbox():'');
 }
 
 
@@ -356,14 +333,12 @@ function missingPound(){
   const chips=reference.steps.map(({k,signal})=>`<div class="token">${labAction(k)}
     <b>${gbp(model.cost[k])}</b><small>${signalLabel(k,signal)}</small></div>`).join('');
   const options=reference.steps.map(({k})=>button('guess'+k,labAction(k),'choice')).join('');
-  return heading(t('Where does the last pound matter?','少了 £1，哪一步会卡住？'),
-    t('This path fits £130. Keep the same order and readings. Which purchase fails at £129?',
-      '这条路线刚好花掉 £130。保持顺序和读数不变，预算降到 £129 后，哪一步付不起了？'))+
+  return heading(t('One pound short. Which step can’t you afford?','少了 £1，哪一步就走不下去了？'),
+    t('This sequence costs exactly £130. Keep the same order and readings, but cut the budget to £129. Which step can you no longer afford?','按这个顺序查，刚好花完 £130。顺序和读数都不变，预算减到 £129，哪一步就付不起了？'))+
     `<div class="grid challenge"><div class="answerHead"><small>${t('One possible route','一条可能的路径')}</small>
     ${chips}</div><div class="box"><h2>${t('Pick the blocked step','选出付不起的那一步')}</h2>
     ${options}${srcButton('ending',t('Skip to the ending','跳过挑战，查看结尾'))}</div></div>`+
-    maths(t('The limit applies to the whole route, even if some trips end earlier.',
-    '预算要能支付整条路径的费用，即使有些调查会提前结束。'));
+    maths(t('You need enough money for the most expensive path in your plan, even if you often stop early.','有时你能提早停手，但预算得够走完这套方案里花钱最多的那条路。'));
 }
 function puzzleAnswer(){
   if(guess==null)return '';
@@ -372,13 +347,12 @@ function puzzleAnswer(){
   const right=guess===stop.k;
   return `<div class="recap"><small>${t('Your £129 prediction','你的 £129 预测')} · ${labAction(guess)}</small><br><b>${right?t('Solved. ','答对了。'):t('Check the balance. ','再看余额。')}
     ${labAction(stop.k)} · ${gbp(result.model.cost[stop.k])}</b>
-    <p>${t(`After A and the audit, only ${gbp(stop.left)} remains. Skip the audit and B fits again. Try changing the budget below.`,
-    `买 A 再核查后，只剩 ${gbp(stop.left)}。跳过核查，就又买得起 B 了。试着改变下方预算。`)}</p></div>`;
+    <p>${t(`After report A and the source check, you have ${gbp(stop.left)} left. Skip the check and you can afford B. Try adjusting the budget below.`,`读完 A、核查完来源，只剩 ${gbp(stop.left)}。跳过核查就买得起 B 了。试着调一调下面的预算。`)}</p></div>`;
 }
 function budgetReveal(){
   return heading(t('What changed at £129?','预算少了 £1，发生了什么？'),'')+puzzleAnswer()+
-    treeFrame()+`<div class="wrapup">${line(t('Average profit at this budget','这个预算下每局平均净收益'),'<span id="net"></span>')}
-    ${srcButton('ending',t('Finish the story →','看看三幕的结尾 →'),'primary')}</div>`;
+    treeFrame()+`<div class="wrapup">${line(t('Average net return at this budget','按这个预算，平均每局能赚多少'),'<span id="net"></span>')}
+    ${srcButton('ending',t('The end →','尾声 →'),'primary')}</div>`;
 }
 function bindBudgetReveal(){
   const tree=bindTree(budget=>{
@@ -388,22 +362,36 @@ function bindBudgetReveal(){
   tree.show(analyse(terms));
 }
 function ending(){
-  const lines=[
-    [t('Ice','冰下'),t('Certainty has a price. Sometimes a rough reading is enough.','确定性有价格。有时，一条不完美的线索就够了。')],
-    [t('Rift','裂谷'),t('Order can save money. Start with a check that could let you stop.','顺序能省钱。先查那个可能让你停手的问题。')],
-    [t('Source','来源'),t('Count sources, not reports. Before paying for more evidence, check that it is new.','数来源，不数报告。买第二份证据之前，先确认它真的是第二份。')]
+  const rows=[
+    ['01 / ICE',0,t('You can make the right call and still lose.','你可能做对了，却依然输了。')],
+    ['02 / RIFT',1,t('Sometimes you save more by finding out less.','有时候，知道得少一点，反而能省下更多。')],
+    ['03 / SOURCE',null,t('Two reports can come from a single observation. Winning doesn’t mean the bet was worth it.','两份报告，可能只依据同一次观测。即使赢了，这场冒险也未必划算。')]
   ];
-  return heading(t('How much was enough?','知道多少，才算够？'),'')+
-    `<section class="box single ending">${lines.map(([a,b],i)=>`<p><small>0${i+1} · ${a}</small>${b}</p>`).join('')}
-      <h2>${t('The last time you made a decision, did you count reports or sources?','你上一次做决定，数的是报告，还是来源？')}</h2>
-      ${srcButton('lab',t('Optional · try the lab →','可选 · 进入实验室 →'),'secondary')}
-      ${srcButton('restart',t('Start again','从头再玩'),'plain')}</section>`;
+  return heading('EPILOGUE',t('Three decisions. Three lessons.','三次决定。三个教训。'))+
+    `<section class="box single ending endingScreen epilogue">${rows.map(([a,i,b],k)=>`<div class="epiRow"><div class="epiArt">${EPI_ART[k]}</div>${''}<div class="epiHead"><span>${a}</span><span class="epiCash">${i!==null&&i in actScores?gain(actScores[i]):expedition&&expedition.done?gain(tripCash(expedition)):''}</span></div><p>${b}</p></div>`).join('')}
+      ${srcButton('ending2',t('Continue →','继续 →'),'primary')}</section>`;
+}
+function ending2(){
+  return `<section class="box single ending endingScreen">
+    <h2>${t('You don’t need to know everything.','你不需要知道一切。')}</h2><p><b>${t('You need to know what would change your mind.','你需要知道，什么会让你改变主意。')}</b></p><p>${t('The numbers can tell you whether a risk pays off on average.','数学能帮你算清，这场冒险划不划算。')}</p>
+    <p>${t('Only you can decide whether it’s worth taking.','但只有你能决定，它值不值得。')}</p>
+    ${srcButton('ending3',t('Continue →','继续 →'),'primary')}</section>`;
+}
+function ending3(){
+  return `<section class="box single ending endingScreen">
+    <p>${t('We built a machine to tell you when you know enough.','我们造了一台机器，想告诉你，知道多少才算够。')}</p>
+    <p>${t('Now that you know enough, do you have the courage to act?','现在，你知道得够多了。你有勇气迈出那一步了吗？')}</p>
+    <p>${t('Perhaps this is what’s so precious about being human.','或许，人最难能可贵的地方就在于——')}</p>
+    <p><b>${t('The courage to risk it all. The resolve no probability can measure.','破釜沉舟的勇气，和概率无法计算的决心。')}</b></p>
+    <p class="final">ENOUGH.</p>
+    ${srcButton('lab',t('Optional · try the lab →','可选 · 进入实验室 →'),'secondary')}
+    ${srcButton('restart',t('Start again','从头再玩'),'plain')}</section>`;
 }
 
 
 function sourceScreen(){
-  const view={intro:sourceIntro,desk,trace:traceSource,merge:mergeSource,reveal:deskResult,trip:tripView,lab:labView,puzzle:missingPound,budget:budgetReveal,ending}[sourcePage]();
-  if(['intro','trip','ending','budget','trace','merge'].includes(sourcePage))return view;
+  const view={intro:sourceIntro,desk,trace:traceSource,merge:mergeSource,reveal:deskResult,trip:tripView,lab:labView,puzzle:missingPound,budget:budgetReveal,ending,ending2,ending3}[sourcePage]();
+  if(['intro','trip','ending','ending2','ending3','budget','trace','merge'].includes(sourcePage))return view;
   const links=sourcePage==='lab'&&commitment?srcButton('review',t('Review original choice','回看原题选择')):'';
   return view+`<footer>${srcButton('reset',t('Restart the case','回到原题'))}${links}</footer>`;
 }
@@ -418,7 +406,7 @@ function stepNumber(){
     const chosen=reading+Number(sequential&&game.log.length===1&&game.done==='hold');
     return stage?{order:1,gateImpact:2,gateBill:3,reading,outcome:chosen+1,
       judge:chosen+2,riddle:chosen+3,explain:chosen+4,lesson:chosen+5}[game.scene]:
-      {intent:1,survey:2,reading:end,forecast:end+1,account:receipt,judge:receipt+1,
+      {opening:1,intent:2,survey:3,reading:end,forecast:end+1,account:receipt,judge:receipt+1,
       mirror:receipt+2,lesson:receipt+3}[game.scene];
   }
   const first=stage||game.practice?1:2;
@@ -431,7 +419,7 @@ const revealed=new WeakSet();
 function heading(title,sub){
   const step=stepNumber();
   const practice=stage===2?(sourcePage==='trip'&&expedition.practice)||(['desk','reveal'].includes(sourcePage)&&deskPractice):game.practice||game.returned||game.previewed;
-  const mode=practice?t(' · Practice · unscored',' · 练习不计分'):'';
+  const mode=practice?t(' · Practice',' · 练习'):'';
   return `<div class="intro"><div class="progress"><div class="tag">
     ${t(`Act 0${stage+1} · Step ${step}`,`第 ${stage+1} 幕 · 第 ${step} 步`)}${mode}</div>
     ${past.length?button('back',t('← Back','← 上一步'),'return'):''}</div>
@@ -453,11 +441,21 @@ function restore(){
   if(revealed.has(game.root)&&!game.done)game.returned=true;
   if(expedition&&!expedition.done&&revealed.has(expedition.root))expedition.practice=true;
 }
+const actScores={};
+function scoreBar(){
+  if(game.scene==='opening')for(const k in actScores)delete actScores[k];
+  if(stage<2&&game.done&&game.featured&&!['impact','gateImpact','forecast'].includes(game.scene))actScores[stage]=cashAt(game.real);
+  if(['impact','gateImpact','forecast'].includes(game.scene))return '';
+  const parts=[0,1].filter(i=>i in actScores).map(i=>t(`Act ${i+1}`,'第'+(i+1)+'幕')+' '+gain(actScores[i]));
+  if(!parts.length)return '';
+  const total=Object.values(actScores).reduce((a,b)=>a+b,0);
+  return `<div class="scorebar">${parts.join(' · ')} · <b>${t('Total','累计')} ${gain(total)}</b></div>`;
+}
 function drawUI(){
   document.documentElement.lang=zh?'zh':'en';
   const header=`<header><span class="logo">ENOUGH<i>.</i></span>
   <nav>${[t('01 / Ice','01 冰下'),t('02 / Rift','02 裂谷'),t('03 / Source','03 来源')].map((x,i)=>`<button data-go="m${i}" class="${stage===i?'active':''}" aria-pressed="${i===stage}">${x}</button>`).join('')}</nav>
-  <button class="lang" data-go="lang">${zh?'EN':'中文'}</button></header>`;
+  <button class="lang" data-go="lang">${zh?'EN':'中文'}</button></header><div class="actbar" aria-hidden="true"><div style="width:${Math.min(100,(stage*33)+(stage===2?sourceStep*3:10))}%"></div></div>`+scoreBar();
   if(stage===2){
     $('#app').innerHTML=header+sourceScreen();
     if(sourcePage==='lab')bindLab();
@@ -481,6 +479,7 @@ function renderStep(){
   window.scrollTo(0,0);
 }
 function advance(cmd){
+  if(cmd==='begin'){game.scene='intent';return;}
   if(cmd==='back')return restore();
   if(cmd==='lang'){zh=!zh;return;}
   if(cmd==='m'+stage)return;
@@ -540,4 +539,5 @@ $('#app').addEventListener('click',e=>{
 
 });
 featured(0);
+if(typeof location!=='undefined'&&location.hash==='#epilogue'){stage=2;sourcePage='ending';}
 drawUI();

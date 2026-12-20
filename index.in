@@ -295,14 +295,47 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
  .converge .stem{animation-delay:1.05s;animation-duration:.25s}
  .converge circle{animation:surface .25s 1.25s both}
  .impact h1{animation:surface .38s .25s both}
- .mergeBeat h1{animation-delay:1.65s}
+ .mergeBeat h1{animation:fadeUp .8s ease 1.65s both}
  .impact .secondary{animation:surface .3s .85s both}
- .mergeBeat .secondary{animation-delay:2.15s}
+ .mergeBeat .secondary{animation:fadeUp .8s ease 2.15s both}
  .impact .secondary:focus{animation:none}
 }
 @media(max-width:500px){.impact{margin-top:14px}.gates b{padding:9px;font-size:16px}.paper small{min-height:3em}}
 html[lang=zh] .impact h1{font-size:clamp(24px,5vw,58px);line-height:1.34;text-wrap:balance}
 @media(max-width:520px){html[lang=zh] .gateBeat h1{word-break:normal}}
+.actbar{height:4px;background:#e6e9df;border-radius:2px;margin:0 0 6px}.actbar div{height:4px;background:#db4b1e;border-radius:2px;transition:width .5s}
+.choice{transition:transform .15s,background .15s}.choice:hover{transform:translateY(-2px)}
+.impact h1{animation:fadeUp .8s ease both}@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.impact h1{animation:none}.choice:hover{transform:none}}
+.scorebar{font:600 13px ui-monospace,monospace;color:#4b686b;padding:6px 0 0}
+.choice:active{transform:scale(.98)}
+
+@media(prefers-reduced-motion:reduce){.impact{animation:none}.choice:active{transform:none}}
+.stakes{margin:14px 0;display:grid;gap:6px}
+.stakeRow{display:flex;align-items:center;gap:10px;font:600 13px ui-monospace,monospace;color:#4b686b}
+.stakeRow span{width:3.2em;text-align:right}
+.stakeRow b{min-width:5.5em}
+.stakeTrack{flex:1;height:16px;background:#e6e9df;border-radius:3px;overflow:hidden}
+.stakeFill{height:100%;border-radius:3px;animation:stakeGrow .7s ease both;transform-origin:left}
+.stakeFill.win{background:#2e8b74}.stakeFill.lose{background:#db4b1e}
+@keyframes stakeGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.stakeFill{animation:none}}
+
+
+.endingScreen{text-align:left}.endingScreen p{margin:14px 0;font-size:18px;line-height:1.6}
+.endingScreen .final{font-size:64px;font-weight:1000;letter-spacing:-2px}
+
+.money b{transition:all .5s}.test.used{opacity:.55}
+.reading{animation:echoWave 1s ease both}@keyframes echoWave{0%{opacity:0;transform:translateY(6px)}50%{opacity:1}100%{transform:none}}
+@media(min-width:1000px){.single{max-width:760px;margin:auto}}
+@media(prefers-reduced-motion:reduce){.reading{animation:none}}
+
+
+.epilogue{background:none;border:none;box-shadow:none}
+.epiRow{border-top:1px solid #d8ddd2;padding:22px 0}
+.epiHead{display:flex;justify-content:space-between;font:700 13px ui-monospace,monospace;letter-spacing:2px;color:#4b686b}
+.epiCash{opacity:.55}.epiRow p{font-size:22px;line-height:1.5;margin:10px 0 0}
+.epiArt svg{width:120px;height:auto;display:block;margin:0 0 8px}
 </style></head><body><main id="app"></main><script>
 /* ENGINE */
 /* LAB */

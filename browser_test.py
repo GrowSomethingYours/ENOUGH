@@ -99,6 +99,7 @@ def keyboard_story(browser, lang):
     assert not page.locator('#policy,#terms').count()
     key('guess0')
     assert page.locator('.blocked').count()==1
+    assert not page.locator('#terms').count()
     key('back')
     key('guess1')
     assert '£59' in page.locator('.recap').inner_text()
@@ -107,6 +108,10 @@ def keyboard_story(browser, lang):
     page.keyboard.press('ArrowRight')
     assert '£130' in page.locator('#amount').inner_text()
     assert not page.locator('.blocked').count()
+    key('src-ending')
+    assert not page.locator('#terms,#policy').count()
+    assert ('报告，还是来源' if lang=='zh' else 'reports or sources') in page.locator('.ending').inner_text()
+    key('src-lab')
     tab_to('.tools > summary')
     page.keyboard.press('Enter')
     assert page.locator('#net').inner_text()=='£50'
@@ -381,6 +386,7 @@ with sync_playwright() as pw:
             assert '£10' in page.locator('.box').inner_text()
         assert page.locator('.sibling').count()>0
         src('puzzle')
+        src('ending')
         src('lab')
         unseal()
         assert page.locator('.route li').count()==4

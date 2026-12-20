@@ -110,15 +110,57 @@ function tripCash({done,model,id,n}){
   const paid=model.budget-n.budget;
   return payoff(model,id,done,paid);
 }
+// The comparison is from the unopened desk. A negative A ends either plan.
+// A positive A triggers B in the alternative, with optimal follow-up after B.
+function buyBAfterA(root,model){
+  const positive=root.choices[0].children.get('1');
+  return -model.cost[0]+positive.choices[1].score/root.mass;
+}
+function explainTrip(tr,miss){
+  const {root,model,steps,params,seen}=tr;
+  if(standardCase(params)){
+    const aFirst=steps[0].k===0;
+    if(aFirst&&seen[0]==='0'){
+      return t('A was negative. Even a positive B could not make the trial pay on average. Checking the source would cost money without changing that decision.',
+        'A 已经不看好，即使 B 看好，启动试验平均也会亏钱。再花钱查来源，也改变不了放弃的决定。');
+    }
+    if(aFirst&&seen[0]==='1'){
+      const shared=afterAgreement(params,solve).branches.get('1');
+      const chance=prob2(shared.good/shared.mass);
+      const cost=gbp(-shared.send/shared.mass);
+      const optimal=gbp(root.best/root.mass),direct=gbp(buyBAfterA(root,model));
+      const why=seen[2]==='0'?t('This time the reports were independent. In hindsight the check looks unnecessary, but you didn’t know that when A came in.',
+        '这次恰好是独立观测，回头看，核查费像是白花了。可刚读完 A 时，你还不知道这一点。'):
+        t('A second positive report can repeat the first observation.','第二份好消息，可能只是把第一份说了一遍。');
+      return why+' '+t(`If B copies A, two positives still give only a ${chance} chance of success. Starting then loses ${cost} on average.`,
+        `如果 B 复制了 A，两份都看好也只有 ${chance} 的成功率，启动试验平均亏 ${cost}。`)+
+        `<p class="why">${t(`Across fresh trials, both plans start with A. After a positive A, checking the source first averages ${optimal} per trial overall. Buying B next averages ${direct}. Judge the plan with what you knew then.`,
+          `从开局算，两种方案都先读 A。A 看好后先查来源，平均每局赚 ${optimal}。直接买 B，平均每局赚 ${direct}。判断当时的选择，要用当时知道的信息。`)}</p>`;
+    }
+    if(miss&&miss.at===root)return t('A is cheaper than B and just as accurate. A negative reading lets you stop before paying for anything else.',
+      'A 和 B 一样准，A 更便宜。如果 A 不看好，就可以停手，省下后面的调查费。');
+  }
+  if(miss){
+    const gain=labMoney((miss.at.best-score(miss.k,miss.at))/miss.at.mass);
+    return t(`With the same evidence, choosing ${labAction(miss.at.pick)} would improve average net profit by ${gain}, including later fees.`,
+      `按那一步已知的线索，改选「${labAction(miss.at.pick)}」，扣除后续调查费后平均能多赚 ${gain}。`);
+  }
+  return t('At each step your choice had the highest average return after fees, even if this particular trial went badly.',
+    '按每一步当时的线索，你选的做法扣费后平均收益最高。单次试验仍有可能失败。');
+}
+
+
 function tripResult(trip){
   const {root,steps,model,id,n,done,params}=trip;
   const wrong=steps.find(({at,k})=>at.best!==score(k,at));
   const cash=tripCash(trip);
   const without=solve(reportModel({...params,audit:undefined}));
-  return `<small>${t('This trip · after fees','本轮实际净收益')}</small>${big(gain(cash))}
+  return `<div class="journey"><small>${t('Your path','你走的路线')}</small>${historyText(trip)}</div>
+    <small>${t('This trip · after fees','本轮实际净收益')}</small>${big(gain(cash))}
     <h2>${wrong?t('A better move was available','有一步可以更好'):t('Optimal throughout','全程最优')}</h2>
     ${wrong?`<p>${t('First missed opportunity','首次错失的机会')} · ${labAction(wrong.k)} → ${labAction(wrong.at.pick)}
 </p>`:''}
+    <div class="reason">${explainTrip(trip,wrong)}</div>
     ${maths(`${line(t('Actual trial outcome','试验实际结果'),model.worlds[id].safe?t('Success','成功'):t('Failure','失败'))}${sourceMap(model.worlds[id].signals)}${reportTrail(trip)}
     ${wrong?line(t('Possible average improvement','改选后平均可多赚'),labMoney((wrong.at.best-score(wrong.k,wrong.at))/wrong.at.mass)):''}
     ${line(t('Realised net after fees','本轮实际净收益'),gbp(cash))}
@@ -126,13 +168,15 @@ function tripResult(trip){
     ${line(t('Audit available','可核查来源'),labMoney(root.best/root.mass))}
     ${line(t('No audit available','无法核查来源'),labMoney(without.best/without.mass))}
     ${Object.keys(pilot).every(k=>params[k]===pilot[k])?`
-    ${line(t('A → B if A+ → audit if B+','A 看好买 B，B 也看好才核查'),gbp(-model.cost[0]+root.choices[0].children.get('1').choices[1].score/root.mass))}
+    ${line(t('A → B if A+ → audit if B+','A 看好买 B，B 也看好才核查'),gbp(buyBAfterA(root,model)))}
     ${line(t('Audit first','先核查来源'),gbp(root.choices[2].score/root.mass))}
     <p>${t('If A is positive, check its origin before paying for B. A copy cannot improve the odds. Buy B only for a separate reading, then act only if it is positive.',
       'A 看好时，先查来源。若 B 是复制件就放弃，若独立才买 B，且仅在 B 也看好时行动。')}</p>`:''}</div>
     <details><summary>${t('Inspect the full policy','查看完整策略')}</summary>
       ${line(t('First move','第一步'),labAction(root.pick))}${labPath(root)}</details>`)}
-    <div class="actions">${standardCase(params)?srcButton('puzzle',t('Solve the missing pound →','解开消失的 £1 →'),'primary'):
+    ${standardCase(params)?`<p class="why">${t('One last challenge. One branch of the best plan costs exactly £130. Which step breaks if the budget falls to £129?',
+      '最后一道挑战。最优方案中有一条路线刚好花掉 £130。预算降到 £129，哪一步会卡住？')}</p>`:''}
+    <div class="actions">${standardCase(params)?srcButton('puzzle',t('Accept the challenge →','接受挑战 →'),'primary'):
       srcButton('lab',t('Explore tree →','查看决策树 →'),'primary')}
     ${srcButton('again',t('New random trial','随机开新局'))}</div>`;
 }
@@ -191,6 +235,11 @@ function sourceCommand(action){
     commitment=expedition=null;
     terms={...pilot}; personalTitle=''; sourcePage='desk';
   }else if(action==='puzzle')sourcePage='puzzle';
+  else if(action==='ending')sourcePage='ending';
+  else if(action==='restart'){
+    sourceStep=1;sourcePage='intro';expedition=commitment=null;
+    personalTitle='';terms={...pilot};deskPractice=true;start(0);
+  }
   else if(action==='lab')sourcePage='lab';
   else if(action==='review'&&commitment)sourcePage='reveal';
   else if(sourcePage==='desk'&&['send','hold','audit'].includes(action)){

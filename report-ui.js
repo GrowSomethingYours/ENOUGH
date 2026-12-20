@@ -20,12 +20,9 @@ function labView(){
   const field=(id,label,max=10000000)=>`<label>${label}
     <input required type="number" min="0" max="${max}" step="1" inputmode="numeric"
       name="${id}" value="${terms[id]}"></label>`;
-  const question=guess==null?t('Which path can you afford?','少一英镑，哪条路走不通？'):t('Can you restore the route?','能把这条路线找回来吗？');
-  const prompt=guess==null?t('Pick a reading, then cut the budget by £1. Watch which step changes.',
-    '点选一条读数，再按减号把预算调低 £1，观察路线的变化。'):
-    t('The original readings stay fixed. Change the budget to test the plan.',
-      '对照路线中的读数不变。改变预算，看看能否保留原来的计划。');
-  return heading(question,prompt)+puzzleAnswer()+`
+  return heading(t('Lab (optional)','实验室（可选）'),
+    t('Change the numbers. Does your conclusion still hold? Open the panel below to edit the assumptions.',
+      '改改数字，看看结论还成立吗？打开下方的计算面板，就能修改参数。'))+`
   ${treeFrame()}
   <details class="maths tools"><summary>${t('See the calculations · edit and export','看看背后的计算 · 修改假设与保存决策收据')}</summary>
   ${line(t('Best average net','最高平均净收益'),'<span id="net"></span>')}

@@ -382,7 +382,7 @@ for(const id of [0,1,2,3]){
   go('lesson');
   for(const price of [0,12000,12200,12201,15000,20000]){
     const trial=solve({...ice,cost:[4000,price]});
-    assert.equal(run(`priceHint(${price}).startsWith('Solved')`),trial.choices[1].score===trial.best);
+    assert.equal(run(`!priceHint(${price}).includes('less per trip')`),trial.choices[1].score===trial.best);
   }
 }
 run("start(1,undefined,2)");
@@ -483,3 +483,27 @@ go('src-decide');go('src-stop');
 assert.equal(run('tripCash(expedition)'),0);
 assert.equal(run('expedition.n.budget'),130);
 console.log('PASS · step counts, separate answer, all six purchase orders, immediate stop and unscored retries');
+
+// Explanations must match the price baseline and the path actually taken.
+run("start(0,undefined,0)");
+assert.match(run("priceReason()"),/£18,000/);
+run("start(0,undefined,0,{...missions()[0],win:0})");
+assert.match(run("priceReason()"),/£0 /);
+run("start(1,undefined,0)");
+assert.match(run("priceReason()"),/50%/);
+run("stage=2;sourcePage='trip'");
+for(const [draw,steps,expected] of [
+  [0.05,[0,2,1,'send'],/independent[\s\S]*80%[\s\S]*£200[\s\S]*£50[\s\S]*£39/],
+  [0.25,[0,2,'hold'],/copies A[\s\S]*£200/],
+  [0.47,[0,2,'hold'],/A was negative/],
+  [0.05,[1,'hold'],/A is cheaper/]
+]){
+  run(`expedition=beginTrip(pilot,${draw});${JSON.stringify(steps)}.forEach(k=>takeStep(expedition,k))`);
+  const visible=run("tripResult(expedition)").split('<details')[0];
+  assert.ok(visible.includes(run('historyText(expedition)')));
+  assert.match(visible,expected);
+}
+run("expedition=beginTrip({...pilot,a:55,b:5},0.05);takeStep(expedition,'hold')");
+assert.doesNotMatch(run('tripResult(expedition)'),/A is cheaper|£39 per trial/);
+assert.doesNotMatch(run('ending()'),/id="terms"|id="policy"/);
+console.log('PASS · visible reasons, personalised paths, custom prices and an ending independent of the lab');

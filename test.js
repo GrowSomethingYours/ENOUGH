@@ -356,12 +356,15 @@ function go(key){
 for(const id of [0,1,2,3]){
   run(`start(0,undefined,${id});drawUI()`);
   const survey=go('bet-send');
+  assert.match(survey,/Choose a survey[\s\S]*Ice bore[\s\S]*skip all surveys[\s\S]*data-go="send"/);
   assert.match(survey,/90\.32%/);
   assert.match(survey,/36\.84%/);
   assert.match(survey,/100% accurate/);
   assert.match(survey,/sound pulse through the ice/);
   assert.match(survey,/inspect the passage directly/);
   const bought=go('0');
+  assert.match(bought,/Decide using your readings/);
+  assert.doesNotMatch(bought,/skip all surveys/);
   assert.doesNotMatch(survey+bought,/Optimal|best move|£14,800|class="sibling"|data-go="inspect"/i);
   assert.equal(run('game.n.budget'),16000);
   go('back');

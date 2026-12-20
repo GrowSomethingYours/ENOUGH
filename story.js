@@ -81,7 +81,10 @@ function investigate(){
       '两道门都开才能通过。每道门各有 50% 的概率畅通，彼此独立。探孔会给出确定答案。'):
     t('A survey tells you more about the passage. It cannot open it. You can also decide without buying one.',
       '勘测能帮你判断通道是否畅通，无法疏通它。你也可以不买，直接决定。');
-  const actions=`<div class="duo">${button('send',name('send'),'secondary')}${button('hold',name('hold'),'secondary')}</div>`;
+  const decision=latest?t('Decide using your readings','根据已有读数做决定'):
+    t('Or skip all surveys and decide now','或者，不做任何勘测，直接决定');
+  const actions=`<div class="decision-label" id="decision-label">${decision}</div>
+    <div class="duo" role="group" aria-labelledby="decision-label">${button('send',name('send'),'secondary')}${button('hold',name('hold'),'secondary')}</div>`;
   const more=surveyButtons();
   const noisy=latest&&!stage&&latest.i===0&&n.good>0&&n.good<n.mass;
   const note=t('You pay for surveys even if you stay.','即使留守，已花的勘测费也不退。');
@@ -90,6 +93,7 @@ function investigate(){
       <strong>${last}</strong>${noisy?`<span class="signal-risk">${echoRisk(n,latest.signal)}</span>`:t('This reading is exact.','这项读数完全可靠。')}</div>`:''}
     ${preset&&!latest?`<small>${preset}</small>`:''}
     <div class="money"><b>${t('Survey budget left','剩余勘测费')}</b><b>${gbp(n.budget)}</b></div>
+    ${!latest&&n.choices.some(Boolean)?`<strong class="survey-label">${t('Choose a survey to get a reading first','想先看读数？点选一项勘测')}</strong>`:''}
     ${!stage&&!latest?`<p>${t('After each possible reading, the arrow shows the chance the route really is open.',
       '箭头后是收到对应读数后，通道真正畅通的概率。')}</p>`:''}
     ${latest?actions+(n.choices.some(Boolean)?more:extra(t('Review survey costs','查看已买与超预算的勘测'),more)):more+actions}

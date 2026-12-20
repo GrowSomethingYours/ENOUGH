@@ -249,6 +249,9 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
 @media(max-width:430px){.compare table,.fineTune button{font-size:12px}.bid .box{padding:12px}.reading strong{font-size:19px}}
 .mission>.quoteNext{order:5;width:100%;background:#bb4019}
 @media(min-width:851px){.mission>.quoteNext{grid-column:2;grid-row:2;align-self:start}.mission:has(.quoteNext)>.box{grid-row:1}.mission:has(.quoteNext)>.compare{grid-row:2}}
+.decision-label,.survey-label{display:block;font-weight:700;color:#164f48;font-size:16px;line-height:1.4}
+.decision-label{border-top:1px solid #b8cdc5;margin:18px 0 8px;padding-top:14px}
+.survey-label+p{margin:4px 0;font-size:14px}
 </style></head><body><main id="app"></main><script>
 /* ENGINE */
 /* LAB */

@@ -255,6 +255,18 @@ header{height:62px}.logo{font-size:23px}.lang,nav button{font-size:12px;padding:
 .mission .box>.choice,.bid .box>.choice,.mission .test,.mission .duo button{font-size:17px;font-weight:600;min-height:50px}
 .mission .box>.choice,.bid .box>.choice{align-items:center;color:#134c46;border-color:#81a99c}
 @media(max-width:480px){.mission .test,.mission .duo button{font-size:15px}}
+.single{max-width:640px;margin:24px auto;padding:clamp(18px,4vw,36px);box-shadow:0 10px 32px #173a3510}
+.single>.primary,.single .actions .primary{display:block;width:100%;margin-top:20px}
+.single .reading .line{margin:5px 0}.single .money{font-size:20px}.single .choice{align-items:center}
+.single .choice span{font-variant-numeric:tabular-nums;text-align:right}
+.single .actions{display:block}.single .actions button.plain{margin-top:16px}
+.offer{text-align:center}.offer .figure{font-variant-numeric:tabular-nums}.offer #hint{margin:14px 0}
+.maths>svg{max-width:400px;background:#103c42;border-radius:12px}.maths .fineTune{max-width:520px;margin:16px auto}
+@media(max-width:520px){.single{margin:14px auto}.single .choice{flex-wrap:wrap}}
+.single .primary{background:#bb4019}.single>.primary{margin-top:18px}
+.single>.plain{display:block}.single .figure{margin-bottom:16px}
+.mission:has(.quoteNext)>.quoteNext{grid-row:auto;grid-column:auto}
+@media(min-width:851px){.mission:has(.quoteNext)>.quoteNext{grid-column:2;grid-row:2}}
 </style></head><body><main id="app"></main><script>
 /* ENGINE */
 /* LAB */

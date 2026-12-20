@@ -266,6 +266,8 @@ for(let j=0;j<101;j++){
   assert.equal(both?.n.good??0,a);
 }
 run("stage=2;drawUI()");
+assert.match(select('#app').innerHTML,/src-desk/);
+run("sourceCommand('desk');drawUI()");
 assert.doesNotMatch(select('#app').innerHTML,/Best first move|59.52|119.05|id="terms"/);
 run("sourceCommand('audit');drawUI()");
 assert.match(select('#app').innerHTML,/59.52%/);
@@ -389,13 +391,13 @@ assert.doesNotMatch(firstGate,/Check the other|Optimal|£17,000|skip B/i);
 assert.match(firstGate,/What would you do next/);
 go('1');go('hold');go('judge');go('riddle');
 assert.match(go('avoid50'),/Correct\. A blocks 50/);
-go('next');go('src-reset');
+go('lesson');go('next');go('src-reset');
 for(const key of ['src-hold','src-send','src-audit']){
   go(key);
   const restored=go('back');
   assert.doesNotMatch(restored,/119\.05|59\.52|94\.12|policy|id="terms"/);
 }
-go('src-audit');go('src-play');go('src-stop');go('src-puzzle');
+go('src-audit');go('src-play');go('src-decide');go('src-stop');go('src-puzzle');
 for(const k of [0,1,2]){
   run(`advance('guess${k}')`);
   assert.equal(run('puzzleAnswer().includes("Solved.")'),k===1);
@@ -448,3 +450,36 @@ for(const [fee,echo,drill] of [[20000,14800,8000],[13200,15384,14800],[12258,157
 assert.equal(run('game.m.cost[1]'),20000);
 assert.equal(run('cashAt(game.real)'),-20000);
 console.log('PASS · alternate payouts, same-route replay, opening budget and whole-pound price boundary');
+
+// Every order remains reachable. These tests drive the same navigation as the
+// buttons and validate visible choices before dispatching an action.
+run("zh=false;start(1,undefined,2);drawUI()");
+const progress=()=>run('stepNumber()');
+const path=[progress()];
+for(const key of ['0','1','hold','judge','riddle','avoid50','lesson']){
+  const markup=go(key);
+  path.push(progress());
+  if(key==='avoid50')assert.doesNotMatch(markup,/id="fee"/);
+  if(key==='lesson')assert.doesNotMatch(markup,/class="solve"/);
+}
+assert.deepEqual(path,[1,2,3,4,5,6,7,8]);
+for(let i=0;i<5;i++)go('back');
+assert.match(select('#app').innerHTML,/Practice · unscored/);
+for(const order of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]){
+  run("stage=2;sourcePage='trip';expedition=beginTrip(pilot,0.05);drawUI()");
+  if(order[0]!==0)go('src-other');
+  for(const k of order){
+    assert.ok(select('#app').innerHTML.includes('data-go="src-'+k+'"'));
+    const screen=go('src-'+k);
+    assert.doesNotMatch(screen,/Optimal throughout|First missed opportunity/);
+  }
+  assert.equal(run('expedition.n.budget'),0);
+  go('src-act');
+  assert.equal(run('tripCash(expedition)'),870);
+  assert.match(go('back'),/Practice · unscored/);
+}
+run("sourcePage='trip';expedition=beginTrip(pilot,0.05);drawUI()");
+go('src-decide');go('src-stop');
+assert.equal(run('tripCash(expedition)'),0);
+assert.equal(run('expedition.n.budget'),130);
+console.log('PASS · step counts, separate answer, all six purchase orders, immediate stop and unscored retries');

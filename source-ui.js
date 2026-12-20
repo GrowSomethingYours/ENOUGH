@@ -2,7 +2,8 @@
 // Two starting points. The vignette conditions on ++. The expedition draws
 // from the full distribution, with neither favourable report guaranteed.
 const pilot=Object.freeze({prior:50,accuracy:80,copy:50,win:1000,loss:5000,budget:130,a:20,b:60,audit:50});
-let sourcePage='desk', commitment=null, expedition=null, lens='?';
+let deskPractice=false;
+let sourcePage='intro', commitment=null, expedition=null, lens='?';
 function srcButton(key,label,style='plain',disabled=false){
   return `<button type="button" data-go="src-${key}" class="${style}" ${disabled?'disabled':''}>${label}</button>`;
 }
@@ -31,22 +32,21 @@ function sourceMap([a,b,origin]){
 }
 function desk(){
   const p=pilot;
-  return heading(1,t('Would you trust both reports?','两份报告都看好，你信吗？'),
+  return heading(t('Would you trust both reports?','两份报告都看好，你信吗？'),
     t('Fixed case · Two reports back an ice station trial. Did they use the same ice core reading?',
       '固定谜题 · 两份报告都支持冰站试验，但可能引用了同一次冰芯观测。'))+
     `<div class="grid challenge"><section class="answerHead">
     ${sourceMap(['1','1','?'])}
-    ${line(t('Success before reading','原本成功概率'),p.prior+'%')}
-    ${line(t('Chance of a shared source before reading','原本同源概率'),p.copy+'%')}
+
     ${line(t('Each report’s accuracy','每份报告的准确率'),p.accuracy+'%')}</section>
     <section class="box"><h2>${t('£50 left','还剩 £50')}</h2>
-    <p>${t('Both reports are paid for. An audit checks the original IDs before you decide.',
-      '报告已付费。你可以花掉最后的 £50 查明两份报告是否同源，再决定是否行动。')}</p>
+    <p>${t('The reports cost £20 and £60. An audit would use your last £50 to check whether they shared a reading.',
+      '两份报告已花掉 £20 和 £60。剩下的 £50 刚好够核查它们是否来自同一次观测。')}</p>
     ${srcButton('send',labAction('send')+'<span>+£1,000 / −£5,000</span>','choice')}
     ${srcButton('hold',labAction('hold')+'<span>£0</span>','choice')}
     ${srcButton('audit',labAction(2)+'<span>£50</span>','choice')}
     ${srcButton('lab',t('Skip to solution & tree →','跳过，查看答案和决策树 →'))}</section></div>`+
-    maths(t('A copy repeats A exactly. Otherwise the readings are independent given the outcome. The audit is perfect in this fictional case. Aim for the highest average net return.',
+    maths(line(t('Success before reading','原本成功概率'),p.prior+'%')+line(t('Chance of a shared source before reading','原本同源概率'),p.copy+'%')+t('A copy repeats A exactly. Otherwise the readings are independent given the outcome. The audit is perfect in this fictional case. Aim for the highest average net return.',
     '本题同源时 B 完全复制 A。异源时给定试验成败，两次读数独立。核查能确定来源。目标是让多次试验的平均净收益最高。'));
 }
 const prob2=x=>Number((100*x).toFixed(2))+'%';
@@ -58,7 +58,7 @@ function deskResult(){
   const branch=branches.get(lens);
   const card=branch||n;
   const label=labAction(commitment==='audit'?2:commitment);
-  const info=`${gap?line(t('Average gain from choosing an audit','先核查平均可多赚'),gbp(gap)):''}${line(t('Before checking · act now','核查前 · 直接行动'),gbp(n.send/n.mass))}
+  const info=`${line(t('Your prediction','你的预判'),label)}${gap?line(t('Average gain from choosing an audit','先核查平均可多赚'),gbp(gap)):''}${line(t('Before checking · act now','核查前 · 直接行动'),gbp(n.send/n.mass))}
       ${line(t('Audit then choose · after fee','核查后决定 · 已扣费'),labMoney(Number((auditNet/n.mass).toFixed(2))))}
       ${line(t('Value before the fee','核查价值，未扣费'),gbp(value/n.mass))}
       ${line(t('Chance of sharing','同源概率'),pilot.copy+'% → '+prob2(shared/n.mass))}
@@ -73,15 +73,16 @@ function deskResult(){
       '两次独立观测都支持试验。这种情况下，行动平均能赚钱。'):
     t('The audit lets you act on two separate readings and walk away from a copy.',
       '查完来源，你可以在两次独立观测都看好时行动，同源时放弃。');
-  return heading(2,t('What if they shared one reading?','如果两份报告用的是同一次观测呢？'),
-    t('Switch the source. Both reports stay positive.','切换观测来源。两份报告的内容始终不变。'))+
+  return heading(t('Would the source change your decision?','来源不同，你会改主意吗？'),
+    t('No payment yet. Try all three scenarios. Both reports stay positive.','先别付钱，切换三种假设看看。两份报告仍然都看好。'))+
     `<div class="grid challenge"><section class="answerHead">
     ${sourceMap(['1','1',lens])}
     <div class="lenses">${['?','0','1'].map(k=>`<button data-go="src-see${k}" aria-pressed="${k===lens}">${srcLabel(k)}</button>`).join('')}</div>
     ${line(t('Chance of success','成功概率'),prob2(card.good/card.mass))}</section>
-    <section class="box"><small>${t('Your choice','你的选择')} · ${label}</small>
-    <h2>${gap?t('An audit would improve the odds of a good decision','先查来源会更划算'):t('The audit was worth it','这 £50 值得花')}</h2>
-    <p>${why}</p>${branch?line(t('With this source','在这个情景下'),labAction(branch.pick)):''}
+    <section class="box"><small>${t('Hypothetical · no charge','假设情景 · 未扣费')}</small>
+    <h2>${branch?(lens==='0'?t('If independent, start the trial.','如果是独立观测，就启动试验。'):t('If shared, walk away.','如果是同一次观测，就放弃。')):
+      t('If the source is unknown, check it first.','如果还不知道来源，就先核查。')}</h2>
+    <p>${why}</p>
     ${srcButton('play',t('New random trial · spend £130 →','随机开新局，自己分配 £130 →'),'primary')}
     ${srcButton('lab',t('Skip replay · explore tree →','跳过重玩，查看决策树 →'))}</section></div>`+maths(info);
 }
@@ -118,7 +119,8 @@ function tripResult(trip){
     <h2>${wrong?t('A better move was available','有一步可以更好'):t('Optimal throughout','全程最优')}</h2>
     ${wrong?`<p>${t('First missed opportunity','首次错失的机会')} · ${labAction(wrong.k)} → ${labAction(wrong.at.pick)}
 </p>`:''}
-    ${maths(`${wrong?line(t('Possible average improvement','改选后平均可多赚'),labMoney((wrong.at.best-score(wrong.k,wrong.at))/wrong.at.mass)):''}
+    ${maths(`${line(t('Actual trial outcome','试验实际结果'),model.worlds[id].safe?t('Success','成功'):t('Failure','失败'))}${sourceMap(model.worlds[id].signals)}${reportTrail(trip)}
+    ${wrong?line(t('Possible average improvement','改选后平均可多赚'),labMoney((wrong.at.best-score(wrong.k,wrong.at))/wrong.at.mass)):''}
     ${line(t('Realised net after fees','本轮实际净收益'),gbp(cash))}
     <div class="result"><b>${t('From the start · best expected net','从零开始 · 最优期望净收益')}</b>
     ${line(t('Audit available','可核查来源'),labMoney(root.best/root.mass))}
@@ -134,54 +136,80 @@ function tripResult(trip){
       srcButton('lab',t('Explore tree →','查看决策树 →'),'primary')}
     ${srcButton('again',t('New random trial','随机开新局'))}</div>`;
 }
+function sourceIntro(){
+  return heading(t('Would you fund a new experiment?','这项新试验，你会批准吗？'),
+    t('A new assignment. Leave the expedition behind and take charge of an ice station trial.',
+      '探险已经结束。现在你是冰站的项目负责人，要决定是否启动一项新试验。'))+
+    `<section class="box single"><small>${t('Independent case · new budget','独立案例 · 预算重新计算')}</small>
+      ${big(gbp(pilot.budget))}
+      <p>${t('Spend this budget on evidence. Success earns £1,000. Failure costs £5,000. Walking away pays £0. You always pay for evidence.',
+        '这是你能花在调查上的钱。试验成功赚 £1,000，失败亏 £5,000，放弃得 £0。调查费照扣。')}</p>
+      <p>${t('The question is still how much information is worth. This time you can check where it came from.',
+        '这次你仍要判断信息值多少钱。你还可以花钱查清信息从哪儿来。')}</p>
+      ${srcButton('desk',t('Open the two reports →','打开两份报告 →'),'primary')}</section>`;
+}
 function tripView(){
   const tr=expedition,{n,model,seen,done,params}=tr;
-  const last=tr.steps.at(-1)?.k;
-  const shown=done?model.worlds[tr.id].signals:seen;
-  const controls=model.cost.map((cost,i)=>{
-    const used=seen[i]!=='?',available=!!n.choices[i];
-    const note=used?signalLabel(i,seen[i]):available?gbp(cost):t('Over budget','超预算');
-    return srcButton(String(i),labAction(i)+'<span>'+note+'</span>','choice',!available);
-  }).join('');
-  return heading(3,done?t('How did your plan work out?','这次调查结果怎样？'):
-    stepsTitle(tr),
-    done?t('The grade uses only what you knew at each step.','每一步的评分只看你当时知道的事。'):
-    tr.steps.length?t('You can decide now or buy another clue.','你可以现在决定，也可以再买一条线索。'):
-    t('The trial and readings are randomly drawn. Both reports are sealed. You can check the IDs before opening either report.',
-    '试验结果和读数已随机抽好。你可以先核对来源编号，也可以先读任意一份。'))+
-    `<div class="grid challenge"><section class="answerHead">
-    <small>${done?t('Revealed after choosing','决策后揭示全部结果'):t('Evidence collected','已获证据')}</small>
-    ${sourceMap(shown)}
-    ${line(done?t('Success at decision time','决策时成功概率'):t('Chance of success','当前成功率'),prob2(n.good/n.mass))}
-    ${line(t('Gain / loss','收益 / 损失'),gbp(model.win)+' / '+gbp(-model.loss))}
-    ${!done?line(t('Accuracy / prior sharing','准确率 / 同源先验'),params.accuracy+'% / '+params.copy+'%'):''}
-    ${done?line(t('Underlying trial','试验真实状态'),model.worlds[tr.id].safe?t('Success','成功'):t('Failure','失败')):''}
-    </section><section class="box">${done?tripResult(tr):`
-    ${last==null?'':`<div class="reading"><small>${t('Just received','刚收到的读数')}</small><strong>${labAction(last)} · ${signalLabel(last,seen[last])}</strong></div>`}
-    <div class="money"><small>${t('Remaining','剩余预算')}</small><b>${gbp(n.budget)} / ${gbp(model.budget)}</b></div>
-    ${controls}
-    ${maths(t('An audit reveals whether B copies A, even before either report is opened. Only the source IDs are checked. A copy repeats A exactly. Otherwise readings are conditionally independent.',
-    '即使还没读报告，也能核查观测编号，确定 B 是否复制 A。核查不透露报告内容。异源时给定成败，两次观测独立。'))}
-    <p class="note">${accuracyNote(params.accuracy)}</p>
-    <div class="duo">${srcButton('act',labAction('send'),'primary')}${srcButton('stop',labAction('hold'),'secondary')}</div>`}
-    </section>${reportTrail(tr)}</div>`;
+  if(done)return heading(t('How did your plan work out?','这次选择划算吗？'),'')+
+    `<section class="box single">${tripResult(tr)}</section>`;
+  const available=model.cost.map((_,k)=>k).filter(k=>n.choices[k]);
+  const final=tr.menu==='final'||!available.length;
+  const opening=tr.steps.length===0&&n.choices[0]&&!tr.menu;
+  const other=tr.menu==='other';
+  const spend=k=>srcButton(String(k),labAction(k)+'<span>'+gbp(model.cost[k])+'</span>','choice');
+  const title=final?t('Start the trial or walk away?','启动试验，还是放弃？'):
+    opening?t(`Read report A for ${gbp(model.cost[0])}?`,`花 ${gbp(model.cost[0])} 读报告 A 吗？`):
+    available.length===1?t(`${labAction(available[0])} for ${gbp(model.cost[available[0]])}?`,`花 ${gbp(model.cost[available[0]])} ${labAction(available[0])}吗？`):
+    t('What would you check next?','下一步你想查什么？');
+  const controls=final?
+    srcButton('act',labAction('send')+'<span>'+gain(model.win)+' / '+gain(-model.loss)+'</span>','choice')+
+    srcButton('stop',labAction('hold')+'<span>£0</span>','choice'):
+    (opening?spend(0)+(available.length>1?srcButton('other',t('See other checks','先看其他调查方式'),'choice'):''):
+      available.filter(k=>!other||k!==0).map(spend).join(''))+
+    srcButton('decide',t('Decide without another purchase →','不再花钱，直接做决定 →'),'plain');
+  const facts=seen.map((v,k)=>v==='?'?'':line(k===2?t('Source','来源'):t('Report ','报告 ')+['A','B'][k],signalLabel(k,v))).join('');
+  const help=final?t('Survey fees already paid are deducted either way.','无论怎么选，已花的调查费照扣。'):
+    seen[2]==='?'?t('An audit checks whether B repeats A. It does not open either report.',
+      '核查只确认两份报告是否用了同一次观测，不会打开报告。'):
+    seen[2]==='1'?t('B repeats the same observation as A.','两份报告引用的是同一次观测。'):
+    t('The two reports use separate observations.','两份报告各自使用独立观测。');
+  return heading(title,'')+`<section class="box single">
+    <div class="money"><small>${t('Remaining','剩余预算')}</small><b>${gbp(n.budget)}</b></div>
+    <div class="reading">${facts||t('New random trial. Both reports are sealed.','随机新试验。两份报告都还没读。')}</div>
+    <p>${opening?t('Start with either report, check the source or decide now.','你可以先读任一份报告、先查来源，或直接决定。'):help}</p>${controls}</section>`+
+    maths(sourceMap(seen)+line(t('Chance of success','成功率'),prob2(n.good/n.mass))+
+      line(t('Gain / loss','收益 / 损失'),gbp(model.win)+' / '+gbp(-model.loss))+
+      line(t('Accuracy / prior sharing','准确率 / 同源先验'),params.accuracy+'% / '+params.copy+'%')+
+      accuracyNote(params.accuracy)+model.cost.map((fee,i)=>line(labAction(i),gbp(fee)+
+        (seen[i]!=='?'?t(' · Read',' · 已查'):!n.choices[i]?t(' · Over budget',' · 超预算'):''))).join('')+reportTrail(tr)+srcButton('lab',t('End this round and explore the tree','结束本轮，查看决策树')));
 }
+
 function sourceCommand(action){
-  if(action==='reset'){
+  if(action==='desk'){sourcePage='desk';}
+  else if(action==='reset'){
+    sourceStep=1;
     commitment=expedition=null;
     terms={...pilot}; personalTitle=''; sourcePage='desk';
   }else if(action==='puzzle')sourcePage='puzzle';
   else if(action==='lab')sourcePage='lab';
   else if(action==='review'&&commitment)sourcePage='reveal';
   else if(sourcePage==='desk'&&['send','hold','audit'].includes(action)){
-    commitment=action; lens='0'; sourcePage='reveal';
+    commitment=action; lens='?'; sourcePage='reveal';
   }else if(sourcePage==='reveal'&&action.startsWith('see'))lens=action.slice(3);
   else if(['play','again','custom'].includes(action)){
     const p=action==='play'?pilot:action==='again'?expedition.params:terms;
     if(action==='play'){terms={...pilot};personalTitle='';}
     expedition=beginTrip(p); sourcePage='trip';
   }else if(sourcePage==='trip'){
+    if(['other','decide'].includes(action)){
+      expedition.menu=action==='other'?'other':'final';
+      return;
+    }
     const move={'0':0,'1':1,'2':2,act:'send',stop:'hold'}[action];
-    if(move!==undefined)takeStep(expedition,move);
+    if(move!==undefined){
+      expedition.menu=null;
+      takeStep(expedition,move);
+      if(expedition.done)revealed.add(expedition.root);
+    }
   }
 }

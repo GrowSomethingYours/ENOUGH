@@ -25,9 +25,9 @@ function labView(){
     '点选一条读数，再按减号把预算调低 £1，观察路线的变化。'):
     t('The original readings stay fixed. Change the budget to test the plan.',
       '对照路线中的读数不变。改变预算，看看能否保留原来的计划。');
-  return heading(4,question,prompt)+puzzleAnswer()+`
+  return heading(question,prompt)+puzzleAnswer()+`
   ${treeFrame()}
-  <details class="maths tools"><summary>${t('God mode · edit assumptions and save a receipt','上帝视角 · 修改假设与保存决策收据')}</summary>
+  <details class="maths tools"><summary>${t('See the calculations · edit and export','看看背后的计算 · 修改假设与保存决策收据')}</summary>
   ${line(t('Best average net','最高平均净收益'),'<span id="net"></span>')}
   <div class="grid workbench"><form id="terms" class="box">
     <label>${t('Your decision · optional, kept on this page','决策名称 · 可选，仅留在本页')}

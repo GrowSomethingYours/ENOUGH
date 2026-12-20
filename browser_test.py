@@ -71,9 +71,15 @@ def keyboard_story(browser, lang):
     assert '50' in page.locator('.solve').inner_text()
     key('back')
     key('avoid50')
+    assert not page.locator('#fee').count()
+    key('lesson')
+    assert not page.locator('.solve').count()
     key('next')
     clean()
+    key('src-desk')
     key('src-audit')
+    assert '85.71%' in page.locator('.answerHead').inner_text()
+    key('src-see0')
     assert '94.12%' in page.locator('.answerHead').inner_text()
     key('src-see1')
     assert '80%' in page.locator('.answerHead').inner_text()
@@ -174,6 +180,8 @@ with sync_playwright() as pw:
         page.evaluate('Math.random=()=>0.1')
         for cmd in ['reset','bet-look','send','judge','mirror']:
             click(cmd)
+        assert not page.locator(".compare").is_visible()
+        unseal()
         assert page.locator('.compare tbody tr').count()==3
         assert '−£20,000' in page.locator('.compare tbody tr').last.inner_text()
         displayed=page.evaluate('game.shown')
@@ -183,6 +191,9 @@ with sync_playwright() as pw:
         assert ('封堵' if lang=='zh' else 'Blocked') in page.locator('.reading strong').inner_text()
         for cmd in ['hold','judge','mirror','lesson']:
             click(cmd)
+        assert not page.locator('#compare').is_visible()
+        assert not page.locator('.fineTune').is_visible()
+        unseal()
         assert '14,800' in page.locator('#compare').inner_text()
         page.locator('#fee').fill('12259')
         assert page.locator('.leader').count()==1
@@ -304,8 +315,10 @@ with sync_playwright() as pw:
         valid_ui()
         click('judge')
         click('riddle')
+        click('explain')
         click('lesson')
         click('next')
+        click('src-desk')
         def src(name):
             page.locator(f'[data-go="src-{name}"]').first.click()
             valid_ui()
@@ -351,7 +364,8 @@ with sync_playwright() as pw:
             src('0')
             assert page.locator('.trail details').count()==1
             assert page.locator('#policy,.sibling').count()==0
-            assert page.locator('[data-go="src-0"]').is_disabled()
+            assert not page.locator('[data-go="src-0"]').count()
+            assert not page.locator('.trail').is_visible()
             src('2')
             assert page.locator('.trail details').count()==2
             assert page.locator('.sibling,#policy').count()==0
@@ -359,7 +373,9 @@ with sync_playwright() as pw:
             if origin=='0':
                 src('1')
                 src('act')
-            else:src('stop')
+            else:
+                src('decide')
+                src('stop')
             assert ('全程最优' if lang=='zh' else 'Optimal throughout') in page.locator('.box').inner_text()
             unseal()
             assert '£10' in page.locator('.box').inner_text()
@@ -454,7 +470,9 @@ with sync_playwright() as pw:
         assert '10,000,000' in page.locator('#answer').inner_text()
         valid_ui()
         src('custom')
-        assert page.locator('[data-go="src-2"]').is_disabled()
+        assert page.evaluate('expedition.n.choices[2]===null')
+        assert not page.locator('[data-go="src-2"]').count()
+        if page.locator('[data-go="src-decide"]').count():src('decide')
         src('stop')
         src('lab')
         unseal()

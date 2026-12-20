@@ -107,6 +107,13 @@ def keyboard_story(browser, lang):
     clean()
     key('src-act')
     key('src-puzzle')
+    choices=page.locator('[data-go^="guess"]')
+    assert choices.count()==3
+    for i,(action,price) in enumerate([('guess0','£20'),('guess2','£50'),('guess1','£60')],1):
+        item=choices.nth(i-1)
+        assert item.get_attribute('data-go')==action
+        assert item.inner_text().startswith(f'第 {i} 步' if lang=='zh' else f'Step {i}')
+        assert item.inner_text().endswith(price)
     assert not page.locator('#policy,#terms').count()
     key('guess0')
     assert page.locator('.blocked').count()==1

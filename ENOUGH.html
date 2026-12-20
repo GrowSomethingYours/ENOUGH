@@ -1896,11 +1896,15 @@ function missingPound(){
   const {reference,model}=analyse(pilot);
   const chips=reference.steps.map(({k,signal})=>`<div class="token">${labAction(k)}
     <b>${gbp(model.cost[k])}</b><small>${signalLabel(k,signal)}</small></div>`).join('');
-  const options=reference.steps.map(({k})=>button('guess'+k,labAction(k),'choice')).join('');
-  return heading(t('One pound short. Which step can’t you afford?','少了 £1，哪一步就走不下去了？'),
-    t('This sequence costs exactly £130. Keep the same order and readings, but cut the budget to £129. Which step can you no longer afford?','按这个顺序查，刚好花完 £130。顺序和读数都不变，预算减到 £129，哪一步就付不起了？'))+
+  const options=reference.steps.map(({k},i)=>{
+    const step=t('Step '+(i+1),'第 '+(i+1)+' 步');
+    return button('guess'+k,step+' · '+labAction(k)+' — '+gbp(model.cost[k]),'choice');
+  }).join('');
+  return heading(t('One pound short.','预算少了 £1。'),
+    t('This route costs £130. With £129, follow the same steps in the same order.','这条路线共花 £130。现在预算只有 £129，仍按原来的顺序走。'))+
     `<div class="grid challenge"><div class="answerHead"><small>${t('One possible route','一条可能的路径')}</small>
-    ${chips}</div><div class="box"><h2>${t('Pick the blocked step','选出付不起的那一步')}</h2>
+    ${chips}</div><div class="box"><h2>${t('Which step can you no longer afford?','走到哪一步，钱就不够了？')}</h2>
+    <p>${t('Make a prediction. You won’t spend any money.','猜一猜就好，点击选项不会扣钱。')}</p>
     ${options}${srcButton('ending',t('Skip to the ending','跳过挑战，查看结尾'))}</div></div>`+
     maths(t('You need enough money for the most expensive path in your plan, even if you often stop early.','有时你能提早停手，但预算得够走完这套方案里花钱最多的那条路。'));
 }

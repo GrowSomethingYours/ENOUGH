@@ -545,5 +545,4 @@ $('#app').addEventListener('click',e=>{
 
 });
 featured(0);
-if(typeof location!=='undefined'&&location.hash==='#epilogue'){stage=2;sourcePage='ending';}
 drawUI();

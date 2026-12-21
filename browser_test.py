@@ -344,7 +344,7 @@ with sync_playwright() as pw:
         click('m1')
         click('reset')
         assert '17,000' in edit()
-        for invalid in ['','-1','1.5','10000001']:
+        for invalid in ['','-1','1.5','10000001','50.000000001','1e-8','1.00000000000000001']:
             page.locator('[name=win]').fill(invalid)
             assert not page.locator('#settings').evaluate('f=>f.checkValidity()')
             assert page.locator('#preview').inner_text()==''
@@ -528,6 +528,15 @@ with sync_playwright() as pw:
         assert page.locator('.blocked').count()==0  # At q=80%, buying is suboptimal even at full budget.
         fields(copy=0)
         assert page.locator('.blocked').count()==1
+        for field in ['budget','prior','accuracy','audit']:
+            previous=page.locator(f'[name={field}]').input_value()
+            fields(**{field:'50.000000001'})
+            assert page.locator('#policy').is_hidden()
+            assert page.locator('#save').is_disabled()
+            assert page.locator('[data-go="src-custom"]').is_disabled()
+            fields(**{field:previous})
+            assert page.locator('#save').is_enabled()
+            assert page.locator('#policy').is_visible()
         fields(prior=101)
         assert page.locator('#policy').is_hidden()
         assert page.locator('#save').is_disabled()

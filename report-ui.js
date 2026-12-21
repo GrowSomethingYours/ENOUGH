@@ -102,6 +102,7 @@ function bindLab(){
   function update(){
     personalTitle=$('#title').value;
     $('#share').textContent=$('#copy').value+'%';
+    validateNumbers(form);
     const valid=form.checkValidity();
     $('#save').disabled=!valid;
     $('[data-go="src-custom"]').disabled=!valid;
@@ -109,8 +110,8 @@ function bindLab(){
     if(!valid){
       result=null;
       tree.clear();
-      $('#answer').textContent=t('Check the highlighted amounts. Use whole pounds from 0 to 10,000,000 and percentages from 0 to 100.',
-        '请检查标出的输入框。英镑填 0 至 10,000,000 的整数，百分比填 0 至 100 的整数。');
+      $('#answer').textContent=t('Check the highlighted entries. Avoid exponential notation. Use whole pounds from 0 to 10,000,000 and percentages from 0 to 100.',
+        '请检查标出的输入框，不使用科学计数法。英镑填 0 至 10,000,000 的整数，百分比填 0 至 100 的整数。');
       return;
     }
     for(const k of Object.keys(terms))terms[k]=form.elements.namedItem(k).valueAsNumber;

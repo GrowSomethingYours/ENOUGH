@@ -224,15 +224,29 @@ function sandbox(){
       <div id="preview" aria-live="polite"></div>
     </form></details>`;
 }
+// Browsers tolerate tiny step mismatches. Check the text too, since a
+// nonzero fractional tail can round away before valueAsNumber is read.
+function wholeInput(text, max){
+  return /^[0-9]+(?:\.0+)?$/.test(text) && Number(text)<=max;
+}
+function validateNumbers(form){
+  for(const field of form.querySelectorAll('input[type="number"]')){
+    const valid=wholeInput(field.value,Number(field.max));
+    field.setCustomValidity(valid?'':t('Enter a whole number from 0 to '+field.max+' without exponents.',
+      '请输入 0 到 '+field.max+' 之间的整数，不使用科学计数法。'));
+  }
+}
 function bindSettings(){
   const form=$('#settings');
   const amount=id=>form.elements.namedItem(id).valueAsNumber;
   const settings=()=>({win:amount('win'),loss:amount('loss'),budget:amount('budget'),
     cost:game.m.cost.map((_,i)=>amount('cost'+i))});
   const preview=$('#preview');
-  form.oninput=()=>preview.innerHTML='';
+  form.oninput=()=>{validateNumbers(form);preview.innerHTML='';};
   form.onsubmit=e=>{
     e.preventDefault();
+    validateNumbers(form);
+    if(!form.reportValidity())return;
     remember();
     start(stage,undefined,undefined,settings());
     game.previewed=!!preview.innerHTML;
@@ -246,6 +260,7 @@ function bindSettings(){
   };
   if(!game.done)return;
   form.querySelector('[data-go="inspect"]').onclick=()=>{
+    validateNumbers(form);
     if(!form.reportValidity())return;
     const m={...game.m,...settings()}, r=solve(m);
     preview.innerHTML=`<div class="result"><b>${bestMoves(r).join(' / ')} · ${gbp(r.best/r.mass)}</b>

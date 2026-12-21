@@ -55,6 +55,29 @@ function policies(available,cash,m) {
   }
   return plans;
 }
+// A correct optimum can hide a broken recommendation. Follow the chosen
+// actions using only the raw signals, and settle the bill in each world.
+function replayPolicy(model, root){
+  let total=0;
+  for(const world of model.worlds){
+    let node=root, spent=0;
+    const purchased=new Set();
+    while(Number.isInteger(node.pick)){
+      const k=node.pick;
+      assert.ok(!purchased.has(k),'Repeated purchase');
+      purchased.add(k);
+      spent+=model.cost[k];
+      assert.ok(spent<=model.budget,'Over budget');
+      node=node.choices[k].children.get(world.signals[k]);
+      assert.ok(node,'Missing branch for a possible observation');
+      assert.equal(node.budget,model.budget-spent);
+    }
+    assert.ok(node.pick==='send'||node.pick==='hold');
+    const payoff=node.pick==='hold'?0:(world.safe?model.win:-model.loss);
+    total+=world.weight*(payoff-spent);
+  }
+  assert.equal(total,root.best,'Recommended actions must earn the quoted return');
+}
 let seed=2407;
 function rnd(k){
   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -67,6 +90,7 @@ for(const [count,arity,runs] of [[2,2,1000],[3,2,300],[2,3,300]]){
     worlds:Array.from({length:1+rnd(12)},()=>({weight:1+rnd(11),safe:rnd(53)<28,
         signals:Array.from({length:count},()=>['0','1','__proto__'][rnd(arity)])}))};
   const actual=solve(m);
+  replayPolicy(m,actual);
   let brute=0;
   for(const plan of policies(m.cost.map((_,i)=>i),m.budget,m)){
     const total=m.worlds.reduce((sum,w)=>sum+plan(w)*w.weight,0);
@@ -122,6 +146,12 @@ run(fs.readFileSync(require.resolve('./tree'),'utf8'));
 run(fs.readFileSync(require.resolve('./interface'),'utf8'));
 run(fs.readFileSync(require.resolve('./moments'),'utf8'));
 run(fs.readFileSync(require.resolve('./story'),'utf8'));
+// A tolerant browser must never pass a fractional value to the solver.
+for(const value of ['','-1','1.5','1e-8','1e2','50.000000001','1.00000000000000001','9'.repeat(4096),'10000001'])
+  assert.equal(run('wholeInput')(value,10000000),false);
+for(const value of ['0','0001','100.0','10000000'])
+  assert.equal(run('wholeInput')(value,10000000),true);
+assert.equal(run('wholeInput')('101',100),false);
 let reveals=0;
 function checkGates(gates){
   const svg=run('sectionArt()');
@@ -198,6 +228,7 @@ assert.deepEqual(buyingRanges(example,solve),[
 ]);
 for(let copy=0;copy<=100;copy++){
   const m=reportModel({...example,copy}),r=solve(m);
+  replayPolicy(m,r);
   assert.equal(r.mass,100000000);
   assert.equal(r.best,Math.max(0,19000000000-240000000*copy));
   assert.equal(r.pick,copy<80?0:'hold');
@@ -255,6 +286,7 @@ for(let j=0;j<101;j++){
   const p={...pilot,copy:j,prior:rnd(101),accuracy:rnd(101),win:rnd(8000),loss:rnd(9000),
     budget:j%2?130:rnd(131),audit:rnd(55)};
   const m=reportModel(p),r=solve(m);
+  replayPolicy(m,r);
   assert.equal(r.mass,100000000);
   const values=policies([0,1,2],p.budget,m).map(f=>m.worlds.reduce((v,w)=>v+w.weight*f(w),0));
   assert.equal(r.best,Math.max(...values));
@@ -329,7 +361,8 @@ console.log('PASS · audit prices, 101 three-signal policy comparisons, hidden p
 // Replay the reference purchases under every whole-pound cap. A report
 // may be available in the new policy even if its old branch is blocked.
 for(let budget=0;budget<=130;budget++){
-  const {root,reference}=run('analyse({...pilot,budget:'+budget+'})');
+  const {model,root,reference}=run('analyse({...pilot,budget:'+budget+'})');
+  replayPolicy(model,root);
   assert.equal(reference.required,130);
   const block=reference.steps.find(s=>s.blocked);
   assert.equal(block?.k,budget<20?0:budget<70?2:budget<130?1:undefined);

@@ -4,9 +4,13 @@
 
 *How much do you need to know before you decide?*
 
-ENOUGH is an interactive thought experiment about the price of evidence. You decide when to investigate and when to stop. The opening asks whether you know enough. The epilogue asks whether you have the courage to act. At an ice station, two reports recommend the same trial. You have £50 left. Do you act, walk away, or spend it all to find out if the reports share a source?
+ENOUGH is an interactive thought experiment about the price of evidence and the courage to act.
 
-**Code Olympics Winter 2026 · Precision**  |  English / 中文  |  [Run the tests](#reproduce)
+At an ice station, two reports recommend the same trial. You have £50 left. Do you go ahead, walk away, or spend your last £50 finding out whether both reports came from a single observation?
+
+Across three acts, a machine works out when another piece of evidence is worth buying. It can show you exactly what you stand to gain by knowing more. **When you finally know enough, will you feel ready to act?**
+
+**Code Olympics Winter 2026 · Precision**  |  English / 中文  |  [Run the tests](#reproduce)  |  [Design decisions](#design-decisions)  |  [AI use](#ai-use)
 
 **Selected cases and random play** · The opening cases are fixed before your choices. The probabilities and strategy comparisons use the full model. Select **New random round** in Ice or Rift to draw from its weighted population. The fresh Source trial is random too. Back keeps the draw.
 
@@ -33,7 +37,7 @@ All scenarios are fictional. The game runs locally with no network calls. Downlo
 
 ## Why check the source?
 
-Two reports can repeat one measurement. What would you pay to find out whether a second report contains a second observation?
+As a geologist, I often ask whether another measurement could change a decision enough to justify its cost. ENOUGH adds a wrinkle. Before paying for a second report, what would you pay to find out whether it contains a second observation?
 
 In geological mapping, several indicators can derive from a common geophysical dataset. [Bruce et al. (2020), Minerals 10, 738, p. 29](https://researchonline.jcu.edu.au/66735/1/66735_Bruce_et_al_2020.pdf#page=29) discuss how dependence between evidence layers constrained their choice of methods. This motivates the question. All ice-station parameters, payoffs and observation rules here are fictional. No observations were taken from the paper. The audit reveals the source relationship perfectly, a deliberately strong simplification.
 
@@ -147,27 +151,79 @@ lab.js retains separate possible worlds for shared and independent readings. Eac
 - test.js independently enumerates complete policies and plays them against 1,600 seeded models (1,000 two-test binary, 300 three-test binary and 300 two-test ternary). It also checks 362 slider prices against direct formulas, budget boundaries, exact ties, order invariance, perfect-information bounds, invalid inputs and a six-test 64-world case. The oracle only covers the small families above. The 64-world cases have separate analytical checks with free and paid tests.
 - solve(model) accepts 1–64 positive integer-weight worlds (total weight ≤100,000,000), Boolean safe, and one nonempty string (≤32 UTF-16 units) per test in signals. Up to six nonnegative integer costs. Each cost, budget, win and loss is at most £10,000,000. Invalid structures raise errors. The report model uses weight 100⁴. At the allowed maximum mass a route pays at worst £20,000,000 including all fees. Absolute weighted sums are bounded by 2 × 10¹⁵, below the JavaScript safe integer limit. Display probabilities are rounded. The state space can grow exponentially with test count. This is a finite teaching model and does not infer real-world priors or validate geology.
 
-## AI use
+## Design decisions
 
-The participant shaped the question, the three-act structure and the playtest revisions. OpenAI Codex designed the fictional scenarios and wrote the solver, interface, tests and documentation. Muse contributed independent reviews and revised the experience, copy and tests.
+I won £930 in a playtest and spent the evening arguing with the result screen. I had taken an 80% chance and won. Why was the game telling me I could have done better?
 
 <details>
-<summary>Full contributions, design decisions and demo production</summary>
+<summary>How that argument changed the game · includes spoilers</summary>
 
-The participant defined the central question about when to stop collecting evidence and proposed combining decision quality, counterfactual worlds and limited budgets. OpenAI Codex designed the fictional scenarios and wrote the solver, interface, illustrations, build, tests and documentation. Codex ran automated checks. The participant requested independent critiques from other AI tools. They flagged gate symbols, sparse choices and limited transfer beyond two scenarios. Codex implemented and tested the revisions, including the two-report calculator.
+Dates refer to Git commits in UTC. The playtest notes are my recollections. Several changes made with Muse were imported together.
 
-A further AI review suggested asking for a prediction before showing the solution, explaining reverse signals and preserving sub-penny differences. Codex implemented these changes and corrected the review’s numerical explanation by checking the joint probabilities. The participant explored paying to verify the origin of evidence. An AI reviewer proposed the £130 ordering challenge. Codex checked the calculations, extended the model and implemented the audit, replay, readable receipt and tests.
+**19 Dec 2026 · Give the source a price** · `d6b8fc7` → `275260a`
 
-The participant proposed keeping the three-act structure while letting players explore evidence as it arrives. Codex implemented the trail, interactive policy view and tests. Codex also prepared the README, a static entry page and a captioned demo from selected browser rounds. Captions were added during editing. After playing V6, the participant identified confusing navigation, missing context for the probabilities and a confusing outcome screen. The participant requested a puzzle with one question at a time and supplied a guided-flow brief developed with an AI reviewer. Codex implemented the guide, reversible steps and puzzles, adapted the tests and rebuilt the captioned demo using fixed draws for reproducibility. The participant flagged uncertainty about when a round was random. Codex labelled the draw and added conditional frequencies for each echo. During the next playtest the participant requested immediate readings, itemised payouts, a same-world choice comparison and a clearer baseline for prices. Codex implemented those changes and checked both languages. Following a further participant playtest summarised with Muse, Codex simplified the price screens, separated the gate explanation, added a trial introduction and guided individual purchases. The participant asked for plain-language reasons alongside the prices and the actual path, followed by a closing reflection before the optional lab. Codex implemented the changes, adapted the tests and refreshed the demo. Following another playtest, the participant and Muse proposed a pause in each act. Codex implemented the selected cases, source animation, choice-specific comparisons and tests. Muse also revised the opening, the Rift package price, bilingual copy, the epilogue and tests. Codex repaired keyboard focus and small-screen layout in the epilogue, isolated the results of skipped acts, and updated the browser checks. The mathematical methods (value of information, conditioning and backward induction) are established. This project makes no claim of a new algorithm or measured AI performance. No external project code is included.
+Moving a slider let me see how much two reports might overlap. I wanted the player to decide whether to spend scarce funds checking that overlap. In the trial, a source check costs £50. If both reports draw on the same observation, I can stop before buying B.
 
-Codex added shared input validation and regression tests after reproducing a fractional-budget failure during final review.
+**20 Dec · Keep the first playthrough blind** · `570bc96`, `c8b79b8`, `e484a0b`, `b6013d2`
 
-The final demo uses selected browser frames, edited captions and pointer cues, generated ambient audio and a fictional prologue. The test display reproduces the output of a local Node run.
+I got lost in the very interface I had helped design. When a friend struggled too, I held back the explanation I wanted to give. The screen had to do that work. I asked for one question at a time, the reading to appear as soon as the player paid for it, and the stakes of the trial to be clear before asking for a decision.
+
+**20 Dec · Reopen a version we were ready to ship** · `6a00fae`, `655f2c2`
+
+I could explain the three surprises, but I had barely felt them when I played. I pushed for another pass. We chose fixed opening cases and labelled them. In Ice, I wanted a moment to sit with the loss before seeing the calculation. In Rift, I wanted to see the bill for the choice I almost made. Players can still request a random round.
+
+**20 Dec · What is a fixed price worth when you can stop early?** · `b6013d2`
+
+I wanted to explore a budgeting question I recognise as a geologist. Do I commit to a discounted survey package now, or pay for the first survey and let its result determine whether I need the second?
+
+The budget stayed at £16,000. I changed the fictional package quote from £16,000 to £10,000. The original quote cost more than buying both surveys separately (£4,000 + £8,000), even if we needed both. The revised quote gives a £2,000 discount on the full job. It also caps the survey bill at £10,000 instead of £12,000. In return, we give up the option to stop after spending just £4,000 if A is blocked.
+
+With A blocked half the time, the staged plan costs £8,000 on average. Both plans tell us when to send the probe. Try changing only the package quote. At £8,000 the two plans tie on expected return. Below that, buying the package wins. These figures are illustrative.
+
+Now put the quote back to £10,000 and change only the budget. At £10,000 the package fits, but a team starting with A cannot afford B if A is open. At £12,000 the team can cover that branch, and checking A first becomes optimal again. **A plan that costs £8,000 on average can still require £12,000 in the budget.**
+
+**20 Dec · Let the player keep the win** · `b6013d2`
+
+Back to that £930. I had spent £70 and earned £1,000. What finally made the downside clear to me was a simple comparison. Four wins at £1,000 each still fall £1,000 short of covering one £5,000 loss, before fees. I wanted the recap to acknowledge what happened first, then show what was at stake when I chose. The money already spent was gone either way.
+
+I reviewed the English and Chinese copy screen by screen with Muse, including the transition to “The end”.
+
+**21 Dec · Challenge the recommendation** · `bc153df`
+
+I asked for another review against the winter judging criteria. Codex reproduced a budget input that passed browser validation but failed in the solver. The new checks reject it before calculation. A separate test replays the recommended actions in every world of each test case and checks that the weighted average matches the quoted return without overspending on any path.
 
 </details>
 
 ## Author’s note
 
-知其不可而为之。
+I worked with AI to build a machine that could tell me when to stop. I kept asking for one more pass.
 
-Mathematics can tell you whether a risk pays off on average. Only you can decide whether it is worth taking.
+More than once, the advice was to ship. The tests passed. The deadline was close. But when I lost the probe, I was already reading the explanation before I’d had a chance to feel the loss. I wanted a moment of silence there. So we went back.
+
+The next morning, one more review caught a bug. I’m glad we found it. But even if we’d found nothing, I’d still have wanted that pause.
+
+I started this project feeling anxious about how much of my work a machine could do. Somewhere along the way, I started thinking about a line I knew in Chinese.
+
+*知其不可而为之。*
+
+What makes us try when we can see every reason to stop?
+
+Perhaps what I find most precious about being human lies in those moments when we step outside the neat order of things. We understand the odds, we know what we stand to lose, and we choose to try anyway.
+
+> 破釜沉舟的勇气，和概率无法计算的决心。
+>
+> The courage to risk it all. The resolve no probability can measure.
+
+## AI use
+
+I led the concept, product direction, playtesting and editorial decisions. OpenAI Codex designed the fictional scenarios and wrote the solver, interface, illustrations, build scripts, tests and documentation. Muse reviewed the work independently and also contributed implementation, writing and test changes.
+
+<details>
+<summary>How we divided the work and verified it</summary>
+
+- **Design and review.** I proposed combining decision quality, alternative outcomes and a limited investigation budget. I worked with AI reviewers on the guided flow. One reviewer proposed the £130 ordering challenge. I tried successive versions, identified confusing choices and decided what to revise.
+- **Implementation.** Codex built the report model, source audit, decision tree, replay, calculator and receipt. Muse revised the opening, package price, bilingual text, epilogue and tests. Codex integrated those changes and repaired focus, narrow-screen layout and the treatment of skipped acts.
+- **Verification.** AI reviews flagged reversed passage symbols, sparse choices, misleading rounding and unclear interpretation of low accuracy. Codex implemented fixes and ran automated checks. I assessed the experience through playtesting. The mathematical methods are established. I make no claim of a new algorithm or a benchmark of AI performance.
+- **Presentation.** Codex drafted the design retrospective and helped shape my reflections and my closing thought in Chinese into the English author’s note. It produced the demo using selected browser frames, fixed draws, edited captions, pointer cues, generated ambient audio and a fictional prologue. The test display reproduces output from a local Node run.
+
+</details>

@@ -133,6 +133,10 @@ def keyboard_story(browser, lang):
     assert ('改变主意' if lang=='zh' else 'change your mind') in page.locator('.ending').inner_text()
     key('src-ending3')
     assert ('勇气' if lang=='zh' else 'courage') in page.locator('.ending').inner_text()
+    closing = page.locator('.ending').inner_text()
+    lines = ['机器', '做好了准备', '难能可贵', '破釜沉舟', '概率无法计算'] if lang=='zh' else ['machine', 'you’re ready', 'being human', 'risk it all', 'no probability can measure']
+    positions = [closing.index(line) for line in lines]
+    assert positions == sorted(positions)
     key('src-lab')
     tab_to('.tools > summary')
     page.keyboard.press('Enter')

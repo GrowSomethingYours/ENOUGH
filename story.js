@@ -377,16 +377,15 @@ function ending(){
 }
 function ending2(){
   return `<section class="box single ending endingScreen">
-    <h1 tabindex="-1" class="reflection">${t('You don’t need to know everything.','你不需要知道一切。')}</h1><p><b>${t('You need to know what would change your mind.','你需要知道，什么会让你改变主意。')}</b></p><p>${t('The numbers can tell you whether a risk pays off on average.','数学能帮你算清，这场冒险划不划算。')}</p>
-    <p>${t('Only you can decide whether it’s worth taking.','但只有你能决定，它值不值得。')}</p>
+    <h1 tabindex="-1" class="reflection">${t('You don’t need to know everything.','你不需要知道一切。')}</h1><p><b>${t('You need to know what would change your mind.','你需要知道，什么会让你改变主意。')}</b></p>
     ${srcButton('ending3',t('Continue →','继续 →'),'primary')}</section>`;
 }
 function ending3(){
   return `<section class="box single ending endingScreen">
-    <h1 tabindex="-1" class="reflection">${t('We built a machine to tell you when you know enough.','我们造了一台机器，想告诉你，知道多少才算够。')}</h1>
-    <p>${t('Now that you know enough, do you have the courage to act?','现在，你知道得够多了。你有勇气迈出那一步了吗？')}</p>
-    <p>${t('Perhaps this is what’s so precious about being human.','或许，人最难能可贵的地方就在于——')}</p>
-    <p><b>${t('The courage to risk it all. The resolve no probability can measure.','破釜沉舟的勇气，和概率无法计算的决心。')}</b></p>
+    <h1 tabindex="-1" class="reflection">${t('We built a machine to tell you when you know enough.','我们造了一台机器，试图告诉你什么时候已经知道得足够多了。')}</h1>
+    <p>${t('But knowing enough doesn’t mean you’re ready.','可知道得足够多，也未必意味着做好了准备。')}</p>
+    <p>${t('Perhaps this is what makes being human so precious.','而人之所以难能可贵，或许就在于——')}</p>
+    <p><b>${t('The courage to risk it all.<br>The resolve no probability can measure.','破釜沉舟的勇气，<br>和概率无法计算的决心。')}</b></p>
     <p class="final">ENOUGH.</p>
     ${srcButton('lab',t('Optional · try the lab →','可选 · 进入实验室 →'),'secondary')}
     ${srcButton('restart',t('Start again','从头再玩'),'plain')}</section>`;
